@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetBlockr</string>
+    <string name="service_description">Keeps the NetBlockr filter running, guards the Settings screens that would turn it off and, when enabled over ADB, closes web browsers. Screen text is read only inside Settings and the package installer, and never stored.</string>
+</resources>

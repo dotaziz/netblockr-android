@@ -1,0 +1,1 @@
+First release: DNS filtering with the StevenBlack lists, per-site social media blocking, profiles, schedules, whitelist, DNS providers, an activity log, forced safe search, and no lock, password lock or computer lock.
