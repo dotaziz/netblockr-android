@@ -4,6 +4,8 @@
 
 A system-wide content blocker for Android that parents and non-technical people can set up in a few minutes, and that stays on. The Android companion to [NetBlockr](https://github.com/dotaziz/netblockr).
 
+> **On a computer?** [NetBlockr for desktop](https://github.com/dotaziz/netblockr) blocks the same lists on Linux, macOS and Windows through the hosts file and DNS.
+
 - **StevenBlack lists, your choice.** Ads and malware are always blocked; add fake news, gambling and adult content from the [StevenBlack hosts](https://github.com/StevenBlack/hosts) lists.
 - **Social media, site by site.** Block any of Facebook, Instagram, WhatsApp, Threads, X, Reddit, LinkedIn, TikTok, Snapchat, Pinterest, Tumblr, Twitch, Bluesky and dating sites.
 - **Profiles.** Home, Focus, Kids, Work and Guest fill in the setup for you.
