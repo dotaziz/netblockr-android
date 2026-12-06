@@ -38,6 +38,10 @@ Open NetBlockr and follow the steps: allow the filter, pick a profile, adjust li
 
 For the computer lock, `scripts/protect.sh` also sets always-on VPN and turns Private DNS off over ADB.
 
+### Opening NetBlockr
+
+Tap its icon, or dial `*#*#6382#*#*` (6382 spells NETB) in the Phone app. The dialer code also works in builds without an icon, as does `scripts/setup.sh open` from a computer.
+
 There is no password reset. A forgotten password can only be escaped with safe mode or a factory reset.
 
 ## Computer lock: change or remove it
