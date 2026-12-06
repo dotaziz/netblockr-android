@@ -1,0 +1,1 @@
+Reproducible builds, so F-Droid can ship the APK signed by the developer. Dialer code *#*#6382#*#* opens NetBlockr.
