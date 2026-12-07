@@ -348,10 +348,7 @@ private fun BlockStep(draft: Config, picked: String?, pick: (String) -> Unit, up
     Column {
         Kicker("Also block")
         NbCard {
-            SwitchRow(
-                "Ads & trackers", checked = true, onChange = {}, enabled = false,
-                subtitle = "Always on",
-            )
+            ListRow("Ads & trackers", subtitle = "Blocked in every app", value = "Always on")
             Catalog.categories.forEach { category ->
                 RowDivider()
                 SwitchRow(
@@ -491,7 +488,7 @@ private fun LockStep(
                 style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted, modifier = Modifier.padding(bottom = 8.dp),
             )
             PasswordField(password, setPassword, "Password")
-            PasswordField(confirm, setConfirm, "Confirm password", problem)
+            PasswordField(confirm, setConfirm, "Confirm password", problem.takeIf { password.isNotEmpty() || confirm.isNotEmpty() })
             Text(
                 "There's no way to reset it. Keep it somewhere safe.", style = MaterialTheme.typography.bodySmall, color = Nb.colors.danger,
                 modifier = Modifier.padding(top = 4.dp),

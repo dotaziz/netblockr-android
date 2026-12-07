@@ -1,5 +1,9 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.material.icons.rounded.Add
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
@@ -199,8 +203,10 @@ fun ScheduleEditor(
     fun pick(initial: Int, set: (Int) -> Unit) =
         TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, (initial / 60) % 24, initial % 60, true).show()
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(Nb.colors.canvas)) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Full screen: no dim behind it, and draw under the system bars like the rest of the app.
+        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+        Column(Modifier.fillMaxSize().background(Nb.colors.canvas).systemBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close", tint = Nb.colors.ink) }
                 Text(
@@ -246,7 +252,7 @@ fun ScheduleEditor(
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.weight(1f)) {
                             NbTextField(
-                                website, { website = it; websiteError = null }, placeholder = "Add any website, e.g. youtube.com",
+                                website, { website = it; websiteError = null }, placeholder = "e.g. youtube.com",
                                 error = websiteError,
                                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                                 onDone = ::addWebsite,

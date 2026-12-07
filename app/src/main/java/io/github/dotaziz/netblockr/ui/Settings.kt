@@ -129,10 +129,7 @@ private fun BlockSection(config: Config, editable: Boolean, save: (Config) -> Un
     Column {
         Kicker("What to block")
         NbCard {
-            SwitchRow(
-                "Ads & trackers", checked = true, onChange = {}, enabled = false,
-                subtitle = "Always on",
-            )
+            ListRow("Ads & trackers", subtitle = "Blocked in every app", value = "Always on")
             Catalog.categories.forEach { category ->
                 RowDivider()
                 val fixed = category.alwaysOn

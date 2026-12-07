@@ -255,7 +255,10 @@ private fun RightNow(active: List<Schedule>, openSchedules: () -> Unit) {
 /** "Instagram open until 20:00", "TikTok, Reddit +1 blocked until 07:00 tomorrow". */
 private fun scheduleLine(schedule: Schedule): String {
     val names = schedule.sites.mapNotNull { Catalog.site(it)?.label } + schedule.domains.sorted()
+    val allSocial = Catalog.sites.filter { !it.alwaysBlocked }.all { it.key in schedule.sites }
     val what = when {
+        allSocial && schedule.domains.isEmpty() -> "All social media"
+        allSocial -> "All social media +${schedule.domains.size}"
         names.isEmpty() -> "Websites"
         names.size <= 2 -> names.joinToString()
         else -> "${names.take(2).joinToString()} +${names.size - 2}"
