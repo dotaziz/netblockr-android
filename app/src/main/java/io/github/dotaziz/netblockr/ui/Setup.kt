@@ -1,52 +1,76 @@
 package io.github.dotaziz.netblockr.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChildCare
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Newspaper
+import androidx.compose.material.icons.rounded.NoAdultContent
+import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,13 +82,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.dotaziz.netblockr.Catalog
 import io.github.dotaziz.netblockr.Config
-import io.github.dotaziz.netblockr.Schedule
 
 /** Hooks into the system that the setup screens need. */
 interface SetupActions {
@@ -81,22 +106,27 @@ private val IPV6 = Regex("[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{0,4}){2,7}")
 
 private const val MIN_PASSWORD = 4
 
-private enum class Step(val title: String) {
-    Welcome(""), Filter("Filtering"), Profile("Profile"), Blocklists("Blocklists"), Social("Social media"),
-    Schedules("Schedules"), Dns("Whitelist & DNS"), Lock("Lock"), Review("Review"),
-}
+private enum class Step { Welcome, TurnOn, Block, Dns, Allowed, Lock, Done }
 
 @Composable
 fun SetupFlow(initial: Config, protections: Protections, hasPassword: Boolean, actions: SetupActions, onCancel: (() -> Unit)?) {
-    val steps = Step.entries.let { if (onCancel != null) it - Step.Welcome else it }
+    val technical = Nb.technical
+    val steps = Step.entries.filter {
+        when (it) {
+            Step.Welcome -> onCancel == null
+            Step.Dns, Step.Allowed -> technical
+            else -> true
+        }
+    }
     var index by rememberSaveable { mutableIntStateOf(0) }
-    val step = steps[index]
+    val step = steps[index.coerceIn(steps.indices)]
     var draft by remember { mutableStateOf(initial.copy(lockMode = Catalog.forcedLockMode ?: initial.lockMode)) }
     var whitelistText by remember { mutableStateOf(initial.whitelist.joinToString("\n")) }
     var customDnsText by remember { mutableStateOf(initial.customDns.joinToString(", ")) }
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var confirmSave by remember { mutableStateOf(false) }
+    var forward by remember { mutableStateOf(true) }
 
     val customDns = customDnsText.split(',').map { it.trim() }.filter { it.isNotEmpty() }
     val dnsValid = draft.dnsProvider != "custom" || (customDns.isNotEmpty() && customDns.all { IPV4.matches(it) || IPV6.matches(it) })
@@ -120,48 +150,60 @@ fun SetupFlow(initial: Config, protections: Protections, hasPassword: Boolean, a
         Step.Lock -> passwordProblem == null
         else -> true
     }
+    val next: () -> Unit = { forward = true; index++ }
+    val back: () -> Unit = { forward = false; index-- }
 
-    BackHandler(enabled = index > 0 || onCancel != null) { if (index > 0) index-- else onCancel?.invoke() }
+    BackHandler(enabled = index > 0 || onCancel != null) { if (index > 0) back() else onCancel?.invoke() }
 
-    Column(Modifier.fillMaxSize()) {
-        if (step == Step.Welcome) {
-            BrandHeader("Your phone, your rules.", large = true)
+    Column(Modifier.fillMaxSize().background(Nb.colors.canvas)) {
+        val numbered = steps.filter { it != Step.Welcome }
+        if (step != Step.Welcome) {
+            TopBar(numbered.indexOf(step) + 1, numbered.size, onCancel)
         } else {
-            BrandHeader("Step $index of ${steps.size - 1} · ${step.title}") {
-                if (onCancel != null) TextButton(onClick = onCancel) { Text("Cancel", color = androidx.compose.ui.graphics.Color.White) }
-            }
-            LinearProgressIndicator(progress = { index / (steps.size - 1f) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
+            Spacer(Modifier.statusBarsPadding())
         }
-        AnimatedContent(targetState = step, modifier = Modifier.weight(1f), label = "step") { current ->
+        AnimatedContent(
+            targetState = step,
+            modifier = Modifier.weight(1f),
+            transitionSpec = {
+                (fadeIn(tween(240)) + slideInHorizontally(tween(240)) { if (forward) it / 8 else -it / 8 }) togetherWith fadeOut(tween(120))
+            },
+            label = "step",
+        ) { current ->
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Nb.gutter).padding(top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 when (current) {
                     Step.Welcome -> Welcome()
-                    Step.Filter -> FilterPermissionStep(protections, actions)
-                    Step.Profile -> ProfileStep(draft) { draft = it }
-                    Step.Blocklists -> BlocklistStep(draft) { draft = it }
-                    Step.Social -> SocialStep(draft) { draft = it }
-                    Step.Schedules -> ScheduleStep(draft) { draft = it }
-                    Step.Dns -> FilterStep(draft, { draft = it }, whitelistText, { whitelistText = it }, customDnsText, { customDnsText = it }, dnsValid)
-                    Step.Lock -> LockStep(draft, { draft = it }, protections, actions, hasPassword, password, { password = it }, confirm, { confirm = it }, passwordProblem)
-                    Step.Review -> ReviewStep(finished, protections)
+                    Step.TurnOn -> TurnOnStep(protections, actions)
+                    Step.Block -> BlockStep(draft) { draft = it }
+                    Step.Dns -> DnsStep(draft, { draft = it }, customDnsText, { customDnsText = it }, dnsValid)
+                    Step.Allowed -> AllowedStep(whitelistText) { whitelistText = it }
+                    Step.Lock -> LockStep(
+                        draft, { draft = it }, initial.lockMode, protections, actions, hasPassword,
+                        password, { password = it }, confirm, { confirm = it }, passwordProblem,
+                    )
+                    Step.Done -> DoneStep(finished, protections)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (index > 0) OutlinedButton(onClick = { index-- }, modifier = Modifier.weight(1f).height(52.dp)) { Text("Back") }
+        Row(
+            Modifier.fillMaxWidth().background(Nb.colors.canvas)
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(horizontal = Nb.gutter, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (index > 0) PillButton("Back", back, Modifier.weight(1f), style = ButtonStyle.Secondary)
             when (step) {
-                Step.Welcome -> Button(onClick = { index++ }, modifier = Modifier.weight(1f).height(52.dp)) { Text("Get started") }
-                Step.Review -> Button(onClick = { if (finished.locked) confirmSave = true else actions.save(finished, password) }, modifier = Modifier.weight(1f).height(52.dp)) {
-                    if (finished.locked) {
-                        Icon(Icons.Filled.Lock, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Save and lock")
-                    } else Text("Save")
-                }
-                else -> Button(onClick = { index++ }, enabled = canContinue, modifier = Modifier.weight(1f).height(52.dp)) { Text("Next") }
+                Step.Welcome -> PillButton("Get started", next, Modifier.weight(1f))
+                Step.Done -> PillButton(
+                    if (finished.locked) "Finish and lock" else "Finish",
+                    { if (finished.locked) confirmSave = true else actions.save(finished, password) },
+                    Modifier.weight(if (index > 0) 1.4f else 1f),
+                    icon = if (finished.locked) Icons.Rounded.Lock else null,
+                )
+                else -> PillButton("Next", next, Modifier.weight(1f), enabled = canContinue)
             }
         }
     }
@@ -169,364 +211,480 @@ fun SetupFlow(initial: Config, protections: Protections, hasPassword: Boolean, a
     if (confirmSave) {
         AlertDialog(
             onDismissRequest = { confirmSave = false },
-            icon = { Icon(Icons.Filled.Lock, contentDescription = null) },
-            title = { Text("Lock this setup?") },
+            icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+            title = { Text("Lock NetBlockr?") },
             text = {
+                val withPassword = if (password.isNotEmpty() || hasPassword) ", with your password." else "."
                 Text(
-                    if (finished.lockMode == Catalog.LockMode.ADB) "Once locked, NetBlockr can only be changed, switched off or removed from a computer over ADB" +
-                        (if (password.isNotEmpty() || hasPassword) ", with your password." else ".")
-                    else "Once locked, NetBlockr can only be changed or switched off with your password.",
+                    when {
+                        finished.lockMode != Catalog.LockMode.ADB -> "Once locked, NetBlockr can only be changed or switched off with your password."
+                        technical -> "Once locked, NetBlockr can only be changed, switched off or removed from a computer over ADB$withPassword"
+                        else -> "Once locked, NetBlockr can only be changed, switched off or removed from a computer$withPassword"
+                    },
                 )
             },
-            confirmButton = { Button(onClick = { confirmSave = false; actions.save(finished, password) }) { Text("Lock") } },
+            confirmButton = { PillButton("Lock", { confirmSave = false; actions.save(finished, password) }, compact = true) },
             dismissButton = { TextButton(onClick = { confirmSave = false }) { Text("Not yet") } },
         )
     }
 }
 
+/** Step counter, a slim progress bar and, when re-running setup, a close button. */
 @Composable
-private fun StepHeader(title: String, description: String) {
-    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
-    Text(description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun TopBar(current: Int, total: Int, onCancel: (() -> Unit)?) {
+    val progress by animateFloatAsState(if (total == 0) 0f else current / total.toFloat(), tween(320), label = "progress")
+    Row(
+        Modifier.fillMaxWidth().statusBarsPadding()
+            .padding(start = Nb.gutter, end = if (onCancel != null) 8.dp else Nb.gutter, top = 8.dp).heightIn(min = 52.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Step $current of $total", style = MaterialTheme.typography.labelMedium, color = Nb.colors.inkMuted)
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Nb.colors.surfaceAlt)) {
+                Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(CircleShape).background(Nb.colors.brand))
+            }
+        }
+        if (onCancel != null) {
+            Spacer(Modifier.width(8.dp))
+            IconButton(onClick = onCancel) { Icon(Icons.Rounded.Close, "Close setup", tint = Nb.colors.ink) }
+        }
+    }
 }
+
+// Welcome (first run only)
 
 @Composable
 private fun Welcome() {
-    Text(
-        "Block ads, malware, adult content and the social media you choose, across every app on this phone.",
-        style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-    )
-    Feature(Icons.Filled.Home, "Whole-phone filtering", "Works in every app and browser, using the StevenBlack lists.")
-    Feature(Icons.Filled.Face, "Made for families", "Ready-made profiles, schedules and an activity log you can check.")
-    Feature(Icons.Filled.Lock, "Locks the way you want", "No lock, a password lock, or a lock only a computer can undo.")
-    Feature(Icons.Filled.CheckCircle, "Private by design", "No accounts, no tracking. Only DNS lookups pass through NetBlockr.")
-}
-
-@Composable
-private fun Feature(icon: ImageVector, title: String, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(48.dp)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp))
+    val maroon = Nb.colors.tone(Tone.Maroon)
+    FadeIn(0) {
+        Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Nb.radius.xl)).background(maroon.bg)) {
+            Blob(Nb.colors.tone(Tone.Coral).bg, 150.dp, Modifier.align(Alignment.TopEnd).offset(x = 40.dp, y = (-36).dp))
+            Blob(Nb.colors.tone(Tone.Sun).bg, 110.dp, Modifier.align(Alignment.BottomStart).offset(x = (-30).dp, y = 34.dp))
+            Blob(maroon.border.copy(alpha = 0.35f), 64.dp, Modifier.align(Alignment.BottomEnd).offset(x = (-36).dp, y = (-28).dp))
+            Box(
+                Modifier.align(Alignment.Center).size(112.dp).clip(CircleShape).background(Nb.colors.card),
+                contentAlignment = Alignment.Center,
+            ) { Logo(68.dp, Nb.colors.brand) }
         }
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    FadeIn(1) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Eyebrow("NetBlockr", icon = Icons.Rounded.Shield)
+            Text("Block ads and trackers on every app", style = MaterialTheme.typography.headlineLarge, color = Nb.colors.ink)
+            Text("Set up in about a minute. Everything stays on this phone.", style = MaterialTheme.typography.bodyLarge, color = Nb.colors.inkMuted)
+        }
+    }
+    FadeIn(2) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Benefit(Icons.Rounded.Campaign, Tone.Coral, "Ads & trackers", "Gone from apps and websites.")
+            Benefit(Icons.Rounded.Public, Tone.Blue, "Websites and social media", "Block the ones you choose.")
+            Benefit(Icons.Rounded.Schedule, Tone.Sun, "Schedules", "Decide when sites open and when they don't.")
         }
     }
 }
 
 @Composable
-private fun FilterPermissionStep(p: Protections, actions: SetupActions) {
-    StepHeader("Turn on filtering", "NetBlockr filters with a local VPN that only handles DNS lookups. Nothing is sent to us.")
-    SectionCard(null) {
-        RequirementRow("Filter", "Allow NetBlockr's local VPN.", p.vpn && p.filter, if (p.vpn) null else "Allow", actions::allowVpn)
-        HorizontalDivider()
-        RequirementRow(
-            "Always-on VPN (recommended)",
-            "Starts the filter when the phone starts. In VPN settings, tap the gear next to NetBlockr and turn on Always-on VPN.",
-            p.alwaysOn, "Open", actions::openVpnSettings,
+private fun Benefit(icon: ImageVector, tone: Tone, title: String, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ToneIcon(icon, tone, 44.dp)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted)
+        }
+    }
+}
+
+// Turn on
+
+@Composable
+private fun TurnOnStep(p: Protections, actions: SetupActions) {
+    val technical = Nb.technical
+    SectionIntro(
+        "Turn on protection",
+        eyebrow = "Turn on",
+        lead = if (technical) "A local VPN that only sees DNS lookups. Nothing is sent to us." else "Your phone asks once. Nothing is sent to us.",
+    )
+    val tone = if (p.vpn) Tone.Green else Tone.Maroon
+    Panel(tone, padding = 24.dp) {
+        ToneIcon(if (p.vpn) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield, tone, 52.dp)
+        Text(
+            when {
+                p.vpn -> "NetBlockr can filter"
+                technical -> "Grant the VPN permission"
+                else -> "Allow NetBlockr to filter"
+            },
+            style = MaterialTheme.typography.titleLarge, color = Nb.colors.ink,
+        )
+        Text(
+            if (p.vpn) "Protection starts when you finish setup." else "Tap Allow, then OK on the message that appears.",
+            style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted,
+        )
+        if (!p.vpn) PillButton("Allow", actions::allowVpn, Modifier.fillMaxWidth(), icon = Icons.Rounded.Shield)
+    }
+    TechnicalOnly {
+        NbCard {
+            ListRow(
+                "Always-on VPN",
+                subtitle = if (p.alwaysOn) "On" else "Recommended. In VPN settings, tap the gear next to NetBlockr.",
+                icon = Icons.Rounded.PowerSettingsNew, tone = if (p.alwaysOn) Tone.Green else Tone.Neutral,
+            ) {
+                if (p.alwaysOn) DoneMark() else PillButton("Open", actions::openVpnSettings, style = ButtonStyle.Soft, compact = true)
+            }
+        }
+    }
+}
+
+// What to block
+
+/** Friendly presentation of the catalog profiles, gentlest first. */
+private class ProfileCard(val id: String, val title: String, val text: String, val icon: ImageVector, val tone: Tone)
+
+private val profileCards = listOf(
+    ProfileCard("work", "Ads & trackers only", "Just the essentials. Nothing else changes.", Icons.Rounded.Campaign, Tone.Coral),
+    ProfileCard("guest", "Light", "Also blocks gambling.", Icons.Rounded.Person, Tone.Neutral),
+    ProfileCard("home", "Home", "Also blocks adult content. Social media stays open.", Icons.Rounded.Home, Tone.Green),
+    ProfileCard("focus", "Focus", "Blocks all social media and more.", Icons.Rounded.SelfImprovement, Tone.Sun),
+    ProfileCard("kids", "Kids", "The strongest protection, made for children.", Icons.Rounded.ChildCare, Tone.Lavender),
+)
+
+@Composable
+private fun BlockStep(draft: Config, update: (Config) -> Unit) {
+    val technical = Nb.technical
+    SectionIntro("What should NetBlockr block?", eyebrow = "Choose", lead = "Pick a starting point. You can change anything later.")
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        profileCards.forEach { card ->
+            val profile = Catalog.profiles.firstOrNull { it.id == card.id } ?: return@forEach
+            val applied = draft.withProfile(profile)
+            // Highlighted while the draft still matches it; DNS only counts when it's visible.
+            val selected = applied.categories == draft.categories && applied.socialSites == draft.socialSites &&
+                (!technical || applied.dnsProvider == draft.dnsProvider)
+            val dns = Catalog.dnsProviders.firstOrNull { it.id == profile.dns }?.name ?: profile.dns
+            SelectCard(card.title, if (technical) "${card.text} DNS: $dns." else card.text, card.icon, card.tone, selected) { update(applied) }
+        }
+    }
+
+    Column {
+        Kicker("Also block")
+        NbCard {
+            SwitchRow(
+                "Ads & trackers", checked = true, onChange = {}, enabled = false,
+                subtitle = "Always on", icon = Icons.Rounded.Campaign, tone = Tone.Coral,
+            )
+            Catalog.categories.forEach { category ->
+                RowDivider()
+                SwitchRow(
+                    category.label,
+                    checked = category.alwaysOn || category.key in draft.categories,
+                    onChange = { on -> update(draft.copy(categories = if (on) draft.categories + category.key else draft.categories - category.key)) },
+                    enabled = !category.alwaysOn,
+                    subtitle = if (category.alwaysOn) "Always on" else category.description,
+                    icon = categoryIcon(category.key), tone = Tone.Maroon,
+                )
+            }
+        }
+    }
+
+    Column {
+        val all = Catalog.sites.map { it.key }.toSet()
+        val forced = Catalog.sites.filter { it.alwaysBlocked }.map { it.key }.toSet()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Kicker("Social media", Modifier.padding(top = 8.dp)) }
+            if (draft.socialSites.containsAll(all)) {
+                PillButton("Clear", { update(draft.copy(socialSites = forced)) }, style = ButtonStyle.Ghost, compact = true)
+            } else {
+                PillButton("Block all", { update(draft.copy(socialSites = all)) }, style = ButtonStyle.Ghost, compact = true)
+            }
+        }
+        Text(
+            "Tap the ones to block.", style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted,
+            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+        )
+        PillFlow {
+            Catalog.sites.forEach { site ->
+                val blocked = site.alwaysBlocked || site.key in draft.socialSites
+                ChoicePill(
+                    site.label, blocked,
+                    onClick = { update(draft.copy(socialSites = if (blocked) draft.socialSites - site.key else draft.socialSites + site.key)) },
+                    enabled = !site.alwaysBlocked,
+                )
+            }
+        }
+    }
+}
+
+private fun categoryIcon(key: String) = when (key) {
+    "fakenews" -> Icons.Rounded.Newspaper
+    "gambling" -> Icons.Rounded.Casino
+    "porn" -> Icons.Rounded.NoAdultContent
+    else -> Icons.Rounded.Block
+}
+
+// Technical only: DNS provider and allowed list
+
+@Composable
+private fun DnsStep(draft: Config, update: (Config) -> Unit, customDns: String, setCustomDns: (String) -> Unit, dnsValid: Boolean) {
+    SectionIntro("DNS provider", eyebrow = "Technical", tone = Tone.Neutral, lead = "Where allowed lookups are sent.")
+    NbCard {
+        Catalog.dnsProviders.forEachIndexed { i, provider ->
+            if (i > 0) RowDivider(inset = 56.dp)
+            val selected = provider.id == draft.dnsProvider
+            Row(
+                Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) { update(draft.copy(dnsProvider = provider.id)) }
+                    .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = Nb.colors.brand))
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text(provider.name, style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
+                    if (provider.servers.isNotEmpty()) {
+                        Text(provider.servers.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Nb.colors.inkMuted)
+                    }
+                }
+            }
+        }
+    }
+    if (draft.dnsProvider == "custom") {
+        OutlinedTextField(
+            value = customDns, onValueChange = setCustomDns, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Servers, comma separated") }, placeholder = { Text("9.9.9.9, 149.112.112.112") },
+            isError = !dnsValid, supportingText = { if (!dnsValid) Text("Enter IPv4 or IPv6 addresses") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), singleLine = true,
+            shape = MaterialTheme.shapes.medium,
         )
     }
 }
 
 @Composable
-private fun ProfileStep(draft: Config, update: (Config) -> Unit) {
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    StepHeader("Pick a starting point", "A profile fills in the next steps for you. You can still change anything after.")
-    Catalog.profiles.forEach { profile ->
-        val selected = chosen == profile.id
-        Card(
-            onClick = { chosen = profile.id; update(draft.withProfile(profile)) },
-            shape = MaterialTheme.shapes.extraLarge,
-            border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-            colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(profile.name, style = MaterialTheme.typography.titleMedium)
-                    Text(profile.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                RadioButton(selected = selected, onClick = null)
-            }
-        }
-    }
-    Text("Skip this to set everything yourself.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun AllowedStep(whitelist: String, setWhitelist: (String) -> Unit) {
+    SectionIntro("Allowed list", eyebrow = "Technical", tone = Tone.Neutral, lead = "Domains that are never blocked, one per line.")
+    OutlinedTextField(
+        value = whitelist, onValueChange = setWhitelist, modifier = Modifier.fillMaxWidth(), minLines = 5,
+        placeholder = { Text("example.com\n*.cdn.example.net") },
+        supportingText = { Text("Subdomains are included. * matches one label.") },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        shape = MaterialTheme.shapes.medium,
+    )
 }
+
+// Lock
+
+private class LockOption(val mode: String, val title: String, val text: String, val icon: ImageVector)
 
 @Composable
 private fun LockStep(
-    draft: Config, update: (Config) -> Unit, p: Protections, actions: SetupActions, hasPassword: Boolean,
+    draft: Config, update: (Config) -> Unit, initialLock: String, p: Protections, actions: SetupActions, hasPassword: Boolean,
     password: String, setPassword: (String) -> Unit, confirm: String, setConfirm: (String) -> Unit, problem: String?,
 ) {
-    StepHeader("How firmly should it lock?", "Locking stops NetBlockr being changed, switched off or uninstalled on this phone.")
-    val forced = Catalog.forcedLockMode != null
-    listOf(
-        Triple(Catalog.LockMode.NONE, "No lock", "Anyone using this phone can switch NetBlockr off or change it."),
-        Triple(Catalog.LockMode.PASSWORD, "Password lock", "Changing or switching off needs your password. Good for parents."),
-        Triple(Catalog.LockMode.ADB, "Computer lock", "Only a computer with ADB can change or remove it, plus your password if you set one. The strongest option."),
-    ).forEach { (mode, title, text) ->
-        if (forced && mode != Catalog.forcedLockMode) return@forEach
-        val selected = draft.lockMode == mode
-        Card(
-            onClick = { if (!forced) update(draft.copy(lockMode = mode)) },
-            shape = MaterialTheme.shapes.extraLarge,
-            border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-            colors = CardDefaults.cardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(if (forced) "$text Always used in this build." else text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (forced) Icon(Icons.Filled.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                else RadioButton(selected = selected, onClick = null)
-            }
+    val technical = Nb.technical
+    val forced = Catalog.forcedLockMode
+    SectionIntro("Lock it?", eyebrow = "Lock", lead = "A lock stops NetBlockr being changed or switched off on this phone.")
+
+    val options = listOf(
+        LockOption(Catalog.LockMode.NONE, "No lock", "Anyone using this phone can change it.", Icons.Rounded.LockOpen),
+        LockOption(Catalog.LockMode.PASSWORD, "Password", "Changes need your password. Good for families.", Icons.Rounded.Password),
+        LockOption(
+            Catalog.LockMode.ADB, "Computer only",
+            if (technical) "Changes only over ADB, plus your password if you set one." else "Only a computer can change or remove it.",
+            Icons.Rounded.Computer,
+        ),
+    ).filter {
+        when {
+            forced != null -> it.mode == forced
+            // Kept visible for someone re-running setup on a computer-locked phone.
+            it.mode == Catalog.LockMode.ADB -> technical || initialLock == Catalog.LockMode.ADB
+            else -> true
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        options.forEach { o ->
+            SelectCard(
+                o.title, if (forced != null) "${o.text} Always used on this version." else o.text, o.icon,
+                if (o.mode == Catalog.LockMode.NONE) Tone.Neutral else Tone.Maroon, draft.lockMode == o.mode,
+                enabled = forced == null,
+            ) { update(draft.copy(lockMode = o.mode)) }
         }
     }
     if (draft.lockMode == Catalog.LockMode.NONE) return
 
-    SectionCard("Password") {
-        Text(
-            when {
-                hasPassword -> "Leave blank to keep your current password."
-                draft.lockMode == Catalog.LockMode.ADB -> "Optional. When set, ADB commands ask for it too."
-                else -> "You'll need this to change or switch off NetBlockr."
-            },
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        PasswordField(password, setPassword, "Password")
-        PasswordField(confirm, setConfirm, "Confirm password", problem)
-        Text(
-            "There is no password reset. If it's forgotten, the only way out is starting the phone in safe mode or a factory reset.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
-        )
-    }
-    SectionCard("Lock protections") {
-        RequirementRow(
-            "Guard",
-            "Stops NetBlockr being switched off in Settings. In Accessibility, open NetBlockr and turn it on. If it's greyed out: Settings > Apps > NetBlockr > ⋮ > Allow restricted settings.",
-            p.guard, "Open", actions::openGuardSettings,
-        )
-        HorizontalDivider()
-        RequirementRow("Uninstall protection", "Device admin, so NetBlockr can't be uninstalled from the phone.", p.admin, "Turn on", actions::allowAdmin)
-    }
-    SectionCard("Browsers") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Close web browsers when they open", style = MaterialTheme.typography.bodyLarge)
-                Text("Needs the guard. Leave off to browse with filtering.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Switch(checked = draft.blockBrowsers, onCheckedChange = { update(draft.copy(blockBrowsers = it)) })
-        }
-    }
-}
-
-@Composable
-private fun BlocklistStep(draft: Config, update: (Config) -> Unit) {
-    StepHeader("Blocklists", "Choose what to block from the StevenBlack hosts lists. Social media is chosen site by site next.")
-    SectionCard(null) {
-        ToggleRow("Ads & malware", "Ads, trackers and malware. The base of every StevenBlack list, always on.", checked = true, locked = true) {}
-        Catalog.categories.forEach { category ->
-            HorizontalDivider()
-            ToggleRow(
-                category.label,
-                if (category.alwaysOn) "${category.description}. Always on in this build." else category.description,
-                checked = category.key in draft.categories,
-                locked = category.alwaysOn,
-            ) { on -> update(draft.copy(categories = if (on) draft.categories + category.key else draft.categories - category.key)) }
-        }
-    }
-    Text("Google, Bing and DuckDuckGo always use safe search.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun ToggleRow(title: String, description: String, checked: Boolean, locked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(12.dp))
-        if (locked) Icon(Icons.Filled.Lock, contentDescription = "Always on", tint = MaterialTheme.colorScheme.primary)
-        else Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Composable
-private fun SocialStep(draft: Config, update: (Config) -> Unit) {
-    StepHeader("Social media", "Choose which sites to block. You can open some at set times in the next step.")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AssistChip(onClick = { update(draft.copy(socialSites = Catalog.sites.map { it.key }.toSet())) }, label = { Text("Block all") })
-        AssistChip(onClick = { update(draft.copy(socialSites = Catalog.sites.filter { it.alwaysBlocked }.map { it.key }.toSet())) }, label = { Text("Open all") })
-    }
-    SectionCard(null) {
-        Catalog.sites.forEachIndexed { index, site ->
-            if (index > 0) HorizontalDivider()
-            val blocked = site.key in draft.socialSites
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(site.label, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        when {
-                            site.alwaysBlocked -> "Always blocked in this build"
-                            blocked -> "Blocked"
-                            else -> "Open"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (blocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (site.alwaysBlocked) Icon(Icons.Filled.Lock, contentDescription = "Always blocked", tint = MaterialTheme.colorScheme.primary)
-                else Switch(checked = blocked, onCheckedChange = { on ->
-                    update(draft.copy(socialSites = if (on) draft.socialSites + site.key else draft.socialSites - site.key))
-                })
+    Column {
+        Kicker("Password")
+        NbCard(padding = PaddingValues(16.dp)) {
+            Text(
+                when {
+                    hasPassword -> "Leave blank to keep your current password."
+                    draft.lockMode == Catalog.LockMode.ADB -> "Optional. When set, the computer asks for it too."
+                    else -> "You'll need it to change or switch off NetBlockr."
+                },
+                style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted, modifier = Modifier.padding(bottom = 8.dp),
+            )
+            PasswordField(password, setPassword, "Password")
+            PasswordField(confirm, setConfirm, "Confirm password", problem)
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.WarningAmber, null, tint = Nb.colors.danger, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("There's no way to reset it. Keep it somewhere safe.", style = MaterialTheme.typography.bodySmall, color = Nb.colors.danger)
             }
         }
     }
-}
 
-@Composable
-private fun ScheduleStep(draft: Config, update: (Config) -> Unit) {
-    var editing by remember { mutableStateOf(false) }
-    StepHeader("Schedules", "Open or block sites at set times, like LinkedIn open on weekdays 19:00–20:00. Optional.")
-    if (draft.schedules.isEmpty()) {
-        SectionCard(null) { Text("No schedules yet", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    }
-    draft.schedules.forEach { schedule ->
-        SectionCard(null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { ScheduleSummary(schedule) }
-                IconButton(onClick = { update(draft.copy(schedules = draft.schedules - schedule)) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Remove ${schedule.name}")
-                }
-            }
-        }
-    }
-    OutlinedButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Filled.Add, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text("Add schedule")
-    }
-    if (editing) ScheduleEditor(onDismiss = { editing = false }) { update(draft.copy(schedules = draft.schedules + it)); editing = false }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ScheduleSummary(schedule: Schedule, active: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(schedule.name, style = MaterialTheme.typography.titleSmall)
-        if (active) {
-            Spacer(Modifier.width(8.dp))
-            Text("Active now", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-    val days = if (schedule.days.size == 7) "Every day" else Catalog.days.filter { it in schedule.days }.joinToString { it.replaceFirstChar(Char::uppercase) }
-    Text("${if (schedule.open) "Open" else "Block"} ${schedule.sites.mapNotNull { Catalog.site(it)?.label }.joinToString()}", style = MaterialTheme.typography.bodyMedium)
-    Text("$days, ${time(schedule.startMinute)}–${time(schedule.endMinute)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun FilterStep(
-    draft: Config, update: (Config) -> Unit,
-    whitelist: String, setWhitelist: (String) -> Unit,
-    customDns: String, setCustomDns: (String) -> Unit,
-    dnsValid: Boolean,
-) {
-    StepHeader("Whitelist and DNS", "Fine-tune what gets through and where lookups go.")
-    SectionCard("Whitelist") {
-        Text("Domains that are never blocked, one per line. Subdomains are included; * matches one part.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedTextField(
-            value = whitelist, onValueChange = setWhitelist, modifier = Modifier.fillMaxWidth(), minLines = 3,
-            placeholder = { Text("example.com") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        )
-    }
-    SectionCard("DNS provider") {
-        Text("Where allowed lookups are sent.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Catalog.dnsProviders.forEach { provider ->
-            val selected = provider.id == draft.dnsProvider
-            Row(
-                Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) { update(draft.copy(dnsProvider = provider.id)) }.padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    Column {
+        Kicker("Make it stick")
+        NbCard {
+            ListRow(
+                "Stop it being switched off",
+                subtitle = when {
+                    p.guard -> "Done"
+                    technical -> "Accessibility guard. Open NetBlockr in the list and turn it on."
+                    else -> "Open NetBlockr in the list and turn it on."
+                },
+                icon = Icons.Rounded.PowerSettingsNew, tone = if (p.guard) Tone.Green else Tone.Maroon,
             ) {
-                RadioButton(selected = selected, onClick = null)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(provider.name, style = MaterialTheme.typography.bodyLarge)
-                    provider.servers.firstOrNull()?.let { Text(provider.servers.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                }
+                if (p.guard) DoneMark() else PillButton("Open", actions::openGuardSettings, style = ButtonStyle.Soft, compact = true)
             }
-        }
-        if (draft.dnsProvider == "custom") {
-            OutlinedTextField(
-                value = customDns, onValueChange = setCustomDns, modifier = Modifier.fillMaxWidth(),
-                label = { Text("Servers, comma separated") }, placeholder = { Text("9.9.9.9, 149.112.112.112") },
-                isError = !dnsValid, supportingText = { if (!dnsValid) Text("Enter IP addresses") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), singleLine = true,
+            if (!p.guard) {
+                Text(
+                    "Greyed out? Go to Settings > Apps > NetBlockr > ⋮ > Allow restricted settings.",
+                    style = MaterialTheme.typography.bodySmall, color = Nb.colors.inkMuted,
+                    modifier = Modifier.padding(start = 70.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
+            RowDivider()
+            ListRow(
+                "Stop it being uninstalled",
+                subtitle = when {
+                    p.admin -> "Done"
+                    technical -> "Device admin. Tap Turn on, then confirm."
+                    else -> "Tap Turn on, then confirm."
+                },
+                icon = Icons.Rounded.DeleteForever, tone = if (p.admin) Tone.Green else Tone.Maroon,
+            ) {
+                if (p.admin) DoneMark() else PillButton("Turn on", actions::allowAdmin, style = ButtonStyle.Soft, compact = true)
+            }
+            RowDivider()
+            SwitchRow(
+                "Close web browsers", draft.blockBrowsers, { update(draft.copy(blockBrowsers = it)) },
+                subtitle = "Closes them when they open. Leave off to browse with ads blocked.",
+                icon = Icons.Rounded.Web, tone = Tone.Blue,
             )
         }
     }
 }
 
+// Done
+
 @Composable
-private fun ReviewStep(config: Config, p: Protections) {
-    StepHeader(
-        "Review",
-        when (config.lockMode) {
-            Catalog.LockMode.NONE -> "Check everything, then save. You can change it any time."
-            Catalog.LockMode.PASSWORD -> "Check everything. Once locked, changes need your password."
-            else -> "Check everything. Once locked, changes need a computer."
+private fun DoneStep(config: Config, p: Protections) {
+    val technical = Nb.technical
+    SectionIntro(
+        if (config.locked) "Ready to lock" else "You're all set",
+        eyebrow = "Done", tone = Tone.Green,
+        lead = when (config.lockMode) {
+            Catalog.LockMode.NONE -> "Finish to turn on protection. You can change anything later."
+            Catalog.LockMode.PASSWORD -> "Once locked, changes need your password."
+            else -> "Once locked, changes need a computer."
         },
     )
     // The filter only starts on save, so check the permission, not the running service.
     if (!p.vpn || (config.locked && !(p.guard && p.admin))) {
-        SectionCard(null) {
-            Text("Some protections are still off. Go back to turn them on, or NetBlockr will be easy to switch off.", color = MaterialTheme.colorScheme.error)
+        val missing = buildList {
+            if (!p.vpn) add("allow NetBlockr to filter")
+            if (config.locked && !p.guard) add("stop it being switched off")
+            if (config.locked && !p.admin) add("stop it being uninstalled")
         }
-    }
-    SetupOverview(config)
-}
-
-/** Read-only summary of a setup, shared by the review step and the dashboard. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun SetupOverview(config: Config, activeSchedules: Set<Schedule> = emptySet()) {
-    val (blocked, open) = Catalog.sites.partition { it.key in config.socialSites }
-    SectionCard("Blocklists") {
-        val chosen = listOf("Ads & malware") + Catalog.categories.filter { it.key in config.categories }.map { it.label }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chosen.forEach { AssistChip(onClick = {}, label = { Text(it) }) } }
-    }
-    SectionCard("Social media") {
-        Text("Blocked", style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { blocked.forEach { AssistChip(onClick = {}, label = { Text(it.label) }) } }
-        if (open.isNotEmpty()) {
-            Text("Open", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { open.forEach { AssistChip(onClick = {}, label = { Text(it.label) }) } }
-        }
-    }
-    if (config.schedules.isNotEmpty()) {
-        SectionCard("Schedules") {
-            config.schedules.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider()
-                Box(Modifier.padding(vertical = 4.dp)) { Column { ScheduleSummary(s, s in activeSchedules) } }
+        Panel(Tone.Sun) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.WarningAmber, null, tint = Nb.colors.tone(Tone.Sun).fg)
+                Spacer(Modifier.width(10.dp))
+                Text("A few steps aren't done", style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
             }
+            Text(
+                "Go back to ${missing.joinToString(", ")}. Without this, NetBlockr is easy to switch off.",
+                style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkSoft,
+            )
         }
     }
-    SectionCard("Filtering") {
-        val provider = Catalog.dnsProviders.firstOrNull { it.id == config.dnsProvider }?.name ?: config.dnsProvider
-        Text("DNS: $provider" + if (config.dnsProvider == "custom") " (${config.customDns.joinToString()})" else "")
-        Text("Whitelist: " + config.whitelist.joinToString().ifEmpty { "none" })
-        Text("Browsers: " + if (config.blockBrowsers) "closed when opened" else "allowed")
-        Text(
-            "Lock: " + when (config.lockMode) {
-                Catalog.LockMode.PASSWORD -> "password"
-                Catalog.LockMode.ADB -> "computer (ADB)"
-                else -> "none"
+
+    val navy = Nb.colors.tone(Tone.Navy)
+    Panel(Tone.Navy, padding = 24.dp) {
+        val categories = listOf("Ads & trackers") + Catalog.categories.filter { it.alwaysOn || it.key in config.categories }.map { it.label }
+        val social = Catalog.sites.filter { it.alwaysBlocked || it.key in config.socialSites }
+        SummaryRow(Icons.Rounded.Shield, "Blocking", categories.joinToString(", "))
+        SummaryRow(
+            Icons.Rounded.Groups, "Social media",
+            when (social.size) {
+                0 -> "All open"
+                Catalog.sites.size -> "All blocked"
+                else -> social.joinToString(", ") { it.label }
             },
         )
-        Text("Safe search: on for Google, Bing and DuckDuckGo")
+        SummaryRow(
+            if (config.locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen, "Lock",
+            when (config.lockMode) {
+                Catalog.LockMode.PASSWORD -> "Password"
+                Catalog.LockMode.ADB -> if (technical) "Computer only (ADB)" else "Computer only"
+                else -> "No lock"
+            } + if (config.locked && config.blockBrowsers) ", web browsers closed" else "",
+        )
+        if (technical) {
+            val provider = Catalog.dnsProviders.firstOrNull { it.id == config.dnsProvider }?.name ?: config.dnsProvider
+            SummaryRow(Icons.Rounded.Dns, "DNS", provider + if (config.dnsProvider == "custom") " (${config.customDns.joinToString()})" else "")
+            SummaryRow(Icons.Rounded.CheckCircle, "Allowed list", config.whitelist.joinToString().ifEmpty { "None" })
+        }
+        Text("Safe search is always on for Google, Bing and DuckDuckGo.", style = MaterialTheme.typography.bodySmall, color = navy.fg.copy(alpha = 0.7f))
     }
+    Text(
+        "Add schedules and your own websites from the app after you finish.",
+        style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun SummaryRow(icon: ImageVector, label: String, value: String) {
+    val navy = Nb.colors.tone(Tone.Navy)
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(icon, null, tint = navy.fg.copy(alpha = 0.8f), modifier = Modifier.padding(top = 2.dp).size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = navy.fg.copy(alpha = 0.7f))
+            Text(value, style = MaterialTheme.typography.bodyLarge, color = navy.fg)
+        }
+    }
+}
+
+// Shared bits
+
+/** Big selectable card: icon tile, title, one line, and a radio mark. */
+@Composable
+private fun SelectCard(
+    title: String, text: String, icon: ImageVector, tone: Tone, selected: Boolean,
+    enabled: Boolean = true, onClick: () -> Unit,
+) {
+    val maroon = Nb.colors.tone(Tone.Maroon)
+    val shape = RoundedCornerShape(Nb.radius.lg)
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(if (selected) maroon.bg else Nb.colors.card)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) maroon.border else Nb.colors.border, shape)
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 72.dp).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ToneIcon(icon, tone, 44.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Nb.colors.ink)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted)
+        }
+        Spacer(Modifier.width(12.dp))
+        Icon(
+            if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
+            tint = if (selected) maroon.fg else Nb.colors.inkFaint, modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun DoneMark() {
+    Icon(Icons.Rounded.CheckCircle, "Done", tint = Nb.colors.tone(Tone.Green).fg, modifier = Modifier.size(26.dp))
 }
