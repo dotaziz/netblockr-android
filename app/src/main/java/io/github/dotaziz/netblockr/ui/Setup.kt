@@ -123,6 +123,7 @@ fun SetupFlow(initial: Config, protections: Protections, hasPassword: Boolean, a
     }
     var index by rememberSaveable { mutableIntStateOf(0) }
     val step = steps[index.coerceIn(steps.indices)]
+    var pickedProfile by rememberSaveable { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(initial.copy(lockMode = Catalog.forcedLockMode ?: initial.lockMode)) }
     var whitelistText by remember { mutableStateOf(initial.whitelist.joinToString("\n")) }
     var customDnsText by remember { mutableStateOf(initial.customDns.joinToString(", ")) }
@@ -180,7 +181,7 @@ fun SetupFlow(initial: Config, protections: Protections, hasPassword: Boolean, a
                 when (current) {
                     Step.Welcome -> Welcome(actions)
                     Step.TurnOn -> TurnOnStep(protections, actions)
-                    Step.Block -> BlockStep(draft) { draft = it }
+                    Step.Block -> BlockStep(draft, pickedProfile, { pickedProfile = it }) { draft = it }
                     Step.Dns -> DnsStep(draft, { draft = it }, customDnsText, { customDnsText = it }, dnsValid)
                     Step.Allowed -> AllowedStep(whitelistText) { whitelistText = it }
                     Step.Lock -> LockStep(
@@ -360,18 +361,21 @@ private val profileCards = listOf(
 )
 
 @Composable
-private fun BlockStep(draft: Config, update: (Config) -> Unit) {
+private fun BlockStep(draft: Config, picked: String?, pick: (String) -> Unit, update: (Config) -> Unit) {
     val technical = Nb.technical
     SectionIntro("What should NetBlockr block?", eyebrow = "Choose", lead = "Pick a starting point. You can change anything later.")
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Forced categories can make profiles identical, so only the tapped card (or, before any tap,
+        // the first match) is highlighted, and only while the draft still matches it.
+        fun matches(id: String) = Catalog.profiles.firstOrNull { it.id == id }?.let { draft.withProfile(it) == draft } ?: false
+        val current = picked?.takeIf(::matches) ?: if (picked == null) profileCards.firstOrNull { matches(it.id) }?.id else null
         profileCards.forEach { card ->
             val profile = Catalog.profiles.firstOrNull { it.id == card.id } ?: return@forEach
-            val applied = draft.withProfile(profile)
-            // Highlighted while the draft still matches it; DNS only counts when it's visible.
-            val selected = applied.categories == draft.categories && applied.socialSites == draft.socialSites &&
-                (!technical || applied.dnsProvider == draft.dnsProvider)
             val dns = Catalog.dnsProviders.firstOrNull { it.id == profile.dns }?.name ?: profile.dns
-            SelectCard(card.title, if (technical) "${card.text} DNS: $dns." else card.text, card.icon, card.tone, selected) { update(applied) }
+            SelectCard(card.title, if (technical) "${card.text} DNS: $dns." else card.text, card.icon, card.tone, card.id == current) {
+                pick(card.id)
+                update(draft.withProfile(profile))
+            }
         }
     }
 
