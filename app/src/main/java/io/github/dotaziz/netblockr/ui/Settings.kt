@@ -10,33 +10,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AdminPanelSettings
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Casino
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Error
-import androidx.compose.material.icons.rounded.FilterList
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Newspaper
-import androidx.compose.material.icons.rounded.NoAdultContent
-import androidx.compose.material.icons.rounded.PowerSettingsNew
-import androidx.compose.material.icons.rounded.Public
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,9 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -94,8 +69,6 @@ private fun SettingsMain(state: AppState, actions: AppActions, openSocial: () ->
         FadeIn(section++) {
             DomainListSection(
                 kicker = "Your blocked websites",
-                icon = Icons.Rounded.Language,
-                tone = Tone.Lavender,
                 entries = config.blockedDomains,
                 emptyText = "No websites added yet",
                 placeholder = "example.com",
@@ -109,8 +82,6 @@ private fun SettingsMain(state: AppState, actions: AppActions, openSocial: () ->
             val technical = state.technical
             DomainListSection(
                 kicker = "Always allowed",
-                icon = Icons.Rounded.CheckCircle,
-                tone = Tone.Green,
                 entries = config.whitelist,
                 emptyText = "Nothing here yet",
                 placeholder = if (technical) "example.com or *.example.com" else "example.com",
@@ -128,7 +99,7 @@ private fun SettingsMain(state: AppState, actions: AppActions, openSocial: () ->
                 NbCard {
                     SwitchRow(
                         "Technical mode", state.technical, actions::setTechnical,
-                        subtitle = "Show domains, DNS and lists", icon = Icons.Rounded.Code, tone = Tone.Neutral,
+                        subtitle = "Show domains, DNS and lists",
                     )
                 }
             }
@@ -158,7 +129,7 @@ private fun BlockSection(config: Config, editable: Boolean, save: (Config) -> Un
         NbCard {
             SwitchRow(
                 "Ads & trackers", checked = true, onChange = {}, enabled = false,
-                subtitle = "Always on", icon = Icons.Rounded.Block, tone = Tone.Coral,
+                subtitle = "Always on",
             )
             Catalog.categories.forEach { category ->
                 RowDivider()
@@ -171,7 +142,6 @@ private fun BlockSection(config: Config, editable: Boolean, save: (Config) -> Un
                     },
                     enabled = editable && !fixed,
                     subtitle = if (fixed) "Always on" else category.description,
-                    icon = categoryIcon(category.key), tone = Tone.Maroon,
                 )
             }
             RowDivider()
@@ -183,17 +153,10 @@ private fun BlockSection(config: Config, editable: Boolean, save: (Config) -> Un
                     Catalog.sites.size -> "All blocked"
                     else -> "$blocked of ${Catalog.sites.size} blocked"
                 },
-                icon = Icons.Rounded.Forum, tone = Tone.Blue, onClick = openSocial,
+                onClick = openSocial,
             )
         }
     }
-}
-
-private fun categoryIcon(key: String): ImageVector = when (key) {
-    "fakenews" -> Icons.Rounded.Newspaper
-    "gambling" -> Icons.Rounded.Casino
-    "porn" -> Icons.Rounded.NoAdultContent
-    else -> Icons.Rounded.Block
 }
 
 @Composable
@@ -213,7 +176,7 @@ private fun SocialPage(state: AppState, actions: AppActions, onBack: () -> Unit)
         }
         NbCard {
             Catalog.sites.forEachIndexed { i, site ->
-                if (i > 0) RowDivider(inset = 16.dp)
+                if (i > 0) RowDivider()
                 val always = site.alwaysBlocked
                 SwitchRow(
                     site.label,
@@ -244,8 +207,6 @@ private fun validateAllowEntry(input: String): Result<String> {
 @Composable
 private fun DomainListSection(
     kicker: String,
-    icon: ImageVector,
-    tone: Tone,
     entries: List<String>,
     emptyText: String,
     placeholder: String,
@@ -282,7 +243,7 @@ private fun DomainListSection(
             }
             entries.forEachIndexed { i, entry ->
                 if (i > 0) RowDivider()
-                ListRow(entry, icon = icon, tone = tone) {
+                ListRow(entry) {
                     if (editable) {
                         IconButton(onClick = { onChange(entries - entry) }) {
                             Icon(Icons.Rounded.Close, "Remove $entry", tint = Nb.colors.inkMuted)
@@ -305,7 +266,7 @@ private fun DomainListSection(
                         keyboardActions = KeyboardActions(onDone = { if (input.isNotBlank()) add() }),
                         shape = MaterialTheme.shapes.medium,
                     )
-                    PillButton(addLabel, ::add, icon = Icons.Rounded.Add, enabled = input.isNotBlank(), compact = true, style = ButtonStyle.Soft)
+                    PillButton(addLabel, ::add, enabled = input.isNotBlank(), compact = true, style = ButtonStyle.Soft)
                 }
             }
         }
@@ -330,27 +291,23 @@ private fun LockSection(state: AppState, actions: AppActions, save: (Config) -> 
         NbCard {
             ListRow(
                 title, subtitle = subtitle,
-                icon = if (state.locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                tone = if (state.locked) Tone.Green else Tone.Neutral,
-                value = when {
-                    config.lockMode == Catalog.LockMode.NONE -> null
-                    state.locked -> "Locked"
-                    else -> "Unlocked"
-                },
+                trailing = if (config.lockMode == Catalog.LockMode.NONE) null else ({
+                    if (state.locked) Eyebrow("Locked", Tone.Green, small = true) else Eyebrow("Unlocked", Tone.Neutral, small = true)
+                }),
             )
             val showLockNow = config.lockMode != Catalog.LockMode.NONE && !state.locked
             if (showLockNow || canUnlock || !state.locked) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 70.dp, end = 16.dp, bottom = 12.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (showLockNow) PillButton("Lock now", actions::lockNow, icon = Icons.Rounded.Lock, compact = true)
-                    if (canUnlock) PillButton("Unlock", { askPassword = true }, icon = Icons.Rounded.LockOpen, compact = true)
+                    if (showLockNow) PillButton("Lock now", actions::lockNow, compact = true)
+                    if (canUnlock) PillButton("Unlock", { askPassword = true }, compact = true)
                     if (!state.locked) PillButton("Change lock", actions::runSetup, style = ButtonStyle.Secondary, compact = true)
                 }
             }
             if (state.locked && config.lockMode == Catalog.LockMode.ADB) {
-                Column(Modifier.padding(start = 70.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         "To make changes, connect this phone to the computer it was set up with.",
                         style = MaterialTheme.typography.bodySmall, color = Nb.colors.inkMuted,
@@ -363,17 +320,17 @@ private fun LockSection(state: AppState, actions: AppActions, save: (Config) -> 
             RowDivider()
             SwitchRow(
                 "Close web browsers while locked", config.blockBrowsers, { save(config.copy(blockBrowsers = it)) },
-                subtitle = "Apps still work", icon = Icons.Rounded.Public, tone = Tone.Sun, enabled = !state.locked,
+                subtitle = "Apps still work", enabled = !state.locked,
             )
             RowDivider()
             ProtectionRow(
                 "Can't be switched off", "Stops it being turned off in Settings", state.protections.guard,
-                Icons.Rounded.PowerSettingsNew, actions::openGuardSettings,
+                actions::openGuardSettings,
             )
             RowDivider()
             ProtectionRow(
                 "Can't be uninstalled", "Stops it being removed from this phone", state.protections.admin,
-                Icons.Rounded.AdminPanelSettings, actions::allowAdmin,
+                actions::allowAdmin,
             )
         }
     }
@@ -385,20 +342,16 @@ private fun LockSection(state: AppState, actions: AppActions, save: (Config) -> 
 }
 
 @Composable
-private fun ProtectionRow(title: String, subtitle: String, on: Boolean, icon: ImageVector, fix: () -> Unit) {
-    ListRow(title, subtitle = subtitle, icon = icon, tone = if (on) Tone.Green else Tone.Sun) {
+private fun ProtectionRow(title: String, subtitle: String, on: Boolean, fix: () -> Unit) {
+    ListRow(title, subtitle = subtitle) {
         if (on) StateValue(true, "On") else PillButton("Turn on", fix, compact = true, style = ButtonStyle.Soft)
     }
 }
 
-/** A short yes/no value with a matching icon. */
+/** A short yes/no value, coloured green or amber. */
 @Composable
 private fun StateValue(ok: Boolean, label: String) {
-    val tone = Nb.colors.tone(if (ok) Tone.Green else Tone.Sun)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icon(if (ok) Icons.Rounded.CheckCircle else Icons.Rounded.Error, null, tint = tone.fg, modifier = Modifier.size(16.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = tone.fg)
-    }
+    Text(label, style = MaterialTheme.typography.labelLarge, color = Nb.colors.tone(if (ok) Tone.Green else Tone.Sun).fg)
 }
 
 // Technical sections
@@ -418,7 +371,7 @@ private fun DnsSection(config: Config, editable: Boolean, save: (Config) -> Unit
         Kicker("DNS")
         NbCard {
             Catalog.dnsProviders.forEachIndexed { i, provider ->
-                if (i > 0) RowDivider(inset = 16.dp)
+                if (i > 0) RowDivider()
                 val selected = config.dnsProvider == provider.id
                 ListRow(
                     provider.name,
@@ -462,18 +415,18 @@ private fun ListsSection(state: AppState, actions: AppActions) {
     Column {
         Kicker("Blocklists")
         NbCard {
-            ListRow("Main list", subtitle = "StevenBlack hosts", icon = Icons.Rounded.FilterList, tone = Tone.Coral) {
+            ListRow("Main list", subtitle = "StevenBlack hosts") {
                 Text(Catalog.listName(state.config.categories), style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, color = Nb.colors.inkMuted)
             }
             RowDivider()
-            ListRow("Domains blocked", icon = Icons.Rounded.Block, tone = Tone.Coral, value = "%,d".format(state.domains))
+            ListRow("Domains blocked", value = "%,d".format(state.domains))
             RowDivider()
             ListRow(
-                "Last updated", icon = Icons.Rounded.Refresh, tone = Tone.Neutral,
+                "Last updated",
                 value = if (state.listsUpdated > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(state.listsUpdated)) else "Never",
             )
-            Row(Modifier.padding(start = 70.dp, end = 16.dp, bottom = 12.dp)) {
-                PillButton("Update now", actions::refreshLists, icon = Icons.Rounded.Refresh, compact = true, style = ButtonStyle.Soft)
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                PillButton("Update now", actions::refreshLists, compact = true, style = ButtonStyle.Soft)
             }
         }
     }
@@ -491,11 +444,11 @@ private fun SystemSection(p: Protections, actions: AppActions) {
                 "Guard (accessibility service)" to p.guard,
                 "Device admin" to p.admin,
             ).forEachIndexed { i, (label, ok) ->
-                if (i > 0) RowDivider(inset = 16.dp)
+                if (i > 0) RowDivider()
                 ListRow(label) { StateValue(ok, if (ok) "Yes" else "No") }
             }
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                PillButton("VPN settings", actions::openVpnSettings, icon = Icons.Rounded.Tune, compact = true, style = ButtonStyle.Secondary)
+                PillButton("VPN settings", actions::openVpnSettings, compact = true, style = ButtonStyle.Secondary)
             }
         }
     }
@@ -517,10 +470,7 @@ private fun ComputerSection() {
     Column {
         Kicker("Computer control")
         NbCard(padding = PaddingValues(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ToneIcon(Icons.Rounded.Terminal, Tone.Neutral)
-                Text("Over ADB, from the repository", style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
-            }
+            Text("Over ADB, from the repository", style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 COMMANDS.forEach { (command, what) ->
                     Column {
@@ -546,14 +496,14 @@ private fun GeneralSection(state: AppState, actions: AppActions) {
         Kicker("General")
         NbCard {
             if (!state.locked) {
-                ListRow("Run setup again", subtitle = "Walk through the steps from the start", icon = Icons.Rounded.RestartAlt, tone = Tone.Maroon, onClick = actions::runSetup)
+                ListRow("Run setup again", subtitle = "Walk through the steps from the start", onClick = actions::runSetup)
                 RowDivider()
             }
-            ListRow("Version", icon = Icons.Rounded.Info, tone = Tone.Neutral, value = BuildConfig.VERSION_NAME)
+            ListRow("Version", value = BuildConfig.VERSION_NAME)
             RowDivider()
-            ListRow("Source code", subtitle = "Open source on GitHub", icon = Icons.Rounded.Code, tone = Tone.Neutral, onClick = { open(SOURCE_URL) })
+            ListRow("Source code", subtitle = "Open source on GitHub", onClick = { open(SOURCE_URL) })
             RowDivider()
-            ListRow("Desktop version", subtitle = "For Linux, macOS and Windows", icon = Icons.Rounded.Computer, tone = Tone.Neutral, onClick = { open(DESKTOP_URL) })
+            ListRow("Desktop version", subtitle = "For Linux, macOS and Windows", onClick = { open(DESKTOP_URL) })
         }
     }
 }

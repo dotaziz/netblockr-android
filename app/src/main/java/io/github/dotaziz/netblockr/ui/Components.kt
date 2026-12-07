@@ -32,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,17 +100,13 @@ fun NbCard(
 
 /** Tinted pill label that opens a section. */
 @Composable
-fun Eyebrow(label: String, tone: Tone = Tone.Maroon, small: Boolean = false, icon: ImageVector? = null) {
+fun Eyebrow(label: String, tone: Tone = Tone.Maroon, small: Boolean = false) {
     val p = Nb.colors.tone(tone)
     Row(
         Modifier.clip(CircleShape).background(p.bg).border(if (small) 1.dp else 1.5.dp, p.border, CircleShape)
             .padding(horizontal = if (small) 10.dp else 12.dp, vertical = if (small) 3.dp else 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = p.fg, modifier = Modifier.size(if (small) 12.dp else 14.dp))
-            Spacer(Modifier.width(6.dp))
-        }
         Text(label, color = p.fg, fontSize = if (small) 11.5.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
@@ -134,15 +130,6 @@ fun SectionIntro(title: String, modifier: Modifier = Modifier, eyebrow: String? 
     }
 }
 
-/** Soft tinted rounded square holding a single-colour icon. */
-@Composable
-fun ToneIcon(icon: ImageVector, tone: Tone, size: Dp = 40.dp) {
-    val p = Nb.colors.tone(tone)
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(p.bg), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = p.fg, modifier = Modifier.size(size * 0.5f))
-    }
-}
-
 enum class ButtonStyle { Primary, Dark, Soft, Secondary, Ghost, Danger }
 
 /** Pill button that shrinks a little on press. */
@@ -152,7 +139,6 @@ fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Primary,
-    icon: ImageVector? = null,
     enabled: Boolean = true,
     compact: Boolean = false,
 ) {
@@ -176,22 +162,16 @@ fun PillButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-        }
         Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
-/** Settings/menu row: icon tile, title and subtitle, then a value, custom trailing content or a chevron. */
+/** Settings/menu row: title and subtitle, then a value, custom trailing content or a chevron. */
 @Composable
 fun ListRow(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    icon: ImageVector? = null,
-    tone: Tone = Tone.Maroon,
     value: String? = null,
     onClick: (() -> Unit)? = null,
     showChevron: Boolean = onClick != null,
@@ -203,10 +183,6 @@ fun ListRow(
             .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
-            ToneIcon(icon, tone)
-            Spacer(Modifier.width(14.dp))
-        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             subtitle?.let {
@@ -237,13 +213,11 @@ fun SwitchRow(
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    icon: ImageVector? = null,
-    tone: Tone = Tone.Maroon,
     enabled: Boolean = true,
 ) {
     ListRow(
         title, modifier.then(if (enabled) Modifier.clickable(role = Role.Switch) { onChange(!checked) } else Modifier),
-        subtitle = subtitle, icon = icon, tone = tone,
+        subtitle = subtitle,
     ) {
         NbSwitch(checked, onChange, enabled)
     }
@@ -262,7 +236,7 @@ fun NbSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = t
 
 /** Hairline between rows inside an [NbCard]. */
 @Composable
-fun RowDivider(inset: Dp = 70.dp) {
+fun RowDivider(inset: Dp = 16.dp) {
     Box(Modifier.padding(start = inset).fillMaxWidth().size(height = 1.dp, width = 0.dp).background(Nb.colors.border))
 }
 
@@ -276,23 +250,17 @@ fun FilterTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mo
 
 /** Selectable pill (days, sites, options). */
 @Composable
-fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true, icon: ImageVector? = null) {
+fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
     val p = Nb.colors.tone(Tone.Maroon)
     Row(
         Modifier.alpha(if (enabled) 1f else 0.5f).clip(CircleShape)
             .background(if (selected) p.bg else Nb.colors.card)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) p.border else Nb.colors.border, CircleShape)
+            .semantics { this.selected = selected }
             .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
             .heightIn(min = 40.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selected) {
-            Icon(Icons.Rounded.Check, null, tint = p.fg, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-        } else if (icon != null) {
-            Icon(icon, null, tint = Nb.colors.inkMuted, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-        }
         Text(label, color = if (selected) p.fg else Nb.colors.inkSoft, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
@@ -305,13 +273,12 @@ fun PillFlow(content: @Composable () -> Unit) {
 
 /** Big number tile. */
 @Composable
-fun StatTile(value: String, label: String, tone: Tone, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+fun StatTile(value: String, label: String, tone: Tone, modifier: Modifier = Modifier) {
     val p = Nb.colors.tone(tone)
     Column(
         modifier.clip(RoundedCornerShape(Nb.radius.lg)).background(p.bg).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        icon?.let { Icon(it, null, tint = p.fg, modifier = Modifier.size(20.dp)) }
         Text(value, style = MaterialTheme.typography.headlineMedium, color = if (tone == Tone.Navy) p.fg else Nb.colors.ink)
         Text(label, style = MaterialTheme.typography.bodySmall, color = if (tone == Tone.Navy) p.fg.copy(alpha = 0.75f) else Nb.colors.inkMuted)
     }
@@ -319,9 +286,8 @@ fun StatTile(value: String, label: String, tone: Tone, modifier: Modifier = Modi
 
 /** Friendly empty state. */
 @Composable
-fun EmptyState(icon: ImageVector, title: String, modifier: Modifier = Modifier, text: String? = null, tone: Tone = Tone.Neutral, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(title: String, modifier: Modifier = Modifier, text: String? = null, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ToneIcon(icon, tone, 64.dp)
         Text(title, style = MaterialTheme.typography.titleMedium, color = Nb.colors.ink)
         text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted) }
         action?.invoke()

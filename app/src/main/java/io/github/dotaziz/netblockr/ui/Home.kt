@@ -3,40 +3,20 @@ package io.github.dotaziz.netblockr.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Accessibility
-import androidx.compose.material.icons.rounded.AdminPanelSettings
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.GppMaybe
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.MoreTime
-import androidx.compose.material.icons.rounded.RemoveModerator
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -50,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -128,28 +107,25 @@ private fun Header(locked: Boolean) {
         Logo(26.dp, Nb.colors.brand)
         Spacer(Modifier.width(10.dp))
         Text("NetBlockr", style = MaterialTheme.typography.titleLarge, color = Nb.colors.ink, modifier = Modifier.weight(1f))
-        if (locked) Eyebrow("Locked", Tone.Neutral, small = true, icon = Icons.Rounded.Lock)
+        if (locked) Eyebrow("Locked", Tone.Neutral, small = true)
     }
 }
 
 @Composable
 private fun StatusHero(state: AppState, needsAttention: Boolean, setEnabled: (Boolean) -> Unit) {
-    val (tone, icon, title) = when {
-        !state.on -> Triple(Tone.Neutral, Icons.Rounded.RemoveModerator, "Protection is off")
-        needsAttention -> Triple(Tone.Sun, Icons.Rounded.GppMaybe, "Needs your attention")
-        else -> Triple(Tone.Green, Icons.Rounded.VerifiedUser, "You're protected")
+    val (tone, status, title) = when {
+        !state.on -> Triple(Tone.Neutral, "Off", "Protection is off")
+        needsAttention -> Triple(Tone.Sun, "Action needed", "Needs your attention")
+        else -> Triple(Tone.Green, "On", "You're protected")
     }
     val lead = when {
         !state.on -> "Ads & trackers are getting through"
         needsAttention -> "One more step to finish"
         else -> "Blocking ads & trackers on every app"
     }
-    val p = Nb.colors.tone(tone)
     Panel(tone, padding = 24.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).clip(CircleShape).background(Nb.colors.card), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = p.fg, modifier = Modifier.size(30.dp))
-            }
+            Eyebrow(status, tone, small = true)
             Spacer(Modifier.weight(1f))
             if (!state.locked) NbSwitch(state.on, setEnabled)
         }
@@ -158,7 +134,7 @@ private fun StatusHero(state: AppState, needsAttention: Boolean, setEnabled: (Bo
             Text(lead, style = MaterialTheme.typography.bodyLarge, color = Nb.colors.inkMuted)
         }
         if (!state.on && !state.locked) {
-            PillButton("Turn on", { setEnabled(true) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Shield)
+            PillButton("Turn on", { setEnabled(true) }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -175,27 +151,27 @@ private fun NeedsAttention(state: AppState, actions: AppActions) {
                     FixRow(
                         title = if (technical) "VPN not running" else "Allow NetBlockr to filter",
                         subtitle = if (technical) "Consent ${yesNo(p.vpn)}, filter ${yesNo(p.filter)}" else "Needed to block ads & trackers",
-                        icon = Icons.Rounded.VpnKey, action = "Allow", onClick = actions::allowVpn, mono = technical,
+                        action = "Allow", onClick = actions::allowVpn, mono = technical,
                     )
                 }
                 if (state.locked && !p.guard) add {
                     FixRow(
                         title = if (technical) "Accessibility guard off" else "Stop it being switched off",
                         subtitle = if (technical) "BlockerService not enabled" else "Turn on NetBlockr in the next screen",
-                        icon = Icons.Rounded.Accessibility, action = "Open", onClick = actions::openGuardSettings, mono = technical,
+                        action = "Open", onClick = actions::openGuardSettings, mono = technical,
                     )
                 }
                 if (state.locked && !p.admin) add {
                     FixRow(
                         title = if (technical) "Device admin inactive" else "Stop it being uninstalled",
                         subtitle = if (technical) "AdminReceiver not active" else "Needs your permission",
-                        icon = Icons.Rounded.AdminPanelSettings, action = "Allow", onClick = actions::allowAdmin, mono = technical,
+                        action = "Allow", onClick = actions::allowAdmin, mono = technical,
                     )
                 }
                 if (technical && !p.alwaysOn) add {
                     FixRow(
                         title = "Always-on VPN off", subtitle = "Optional, set in system VPN settings",
-                        icon = Icons.Rounded.Dns, action = "Open", onClick = actions::openVpnSettings, tone = Tone.Neutral,
+                        action = "Open", onClick = actions::openVpnSettings,
                     )
                 }
             }
@@ -211,13 +187,11 @@ private fun NeedsAttention(state: AppState, actions: AppActions) {
 private fun FixRow(
     title: String,
     subtitle: String,
-    icon: ImageVector,
     action: String,
     onClick: () -> Unit,
-    tone: Tone = Tone.Sun,
     mono: Boolean = false,
 ) {
-    ListRow(title, subtitle = subtitle, icon = icon, tone = tone, monoSubtitle = mono) {
+    ListRow(title, subtitle = subtitle, monoSubtitle = mono) {
         PillButton(action, onClick, style = ButtonStyle.Soft, compact = true)
     }
 }
@@ -227,11 +201,11 @@ private fun LockedCard(state: AppState, onUnlock: () -> Unit) {
     val password = state.config.lockMode == Catalog.LockMode.PASSWORD && state.hasPassword
     NbCard {
         if (password) {
-            ListRow("Locked", subtitle = "Changes need your password", icon = Icons.Rounded.Lock, tone = Tone.Neutral) {
-                PillButton("Unlock", onUnlock, style = ButtonStyle.Secondary, icon = Icons.Rounded.LockOpen, compact = true)
+            ListRow("Locked", subtitle = "Changes need your password") {
+                PillButton("Unlock", onUnlock, style = ButtonStyle.Secondary, compact = true)
             }
         } else {
-            ListRow("Locked from a computer", subtitle = "Changes can only be made from a computer", icon = Icons.Rounded.Lock, tone = Tone.Neutral)
+            ListRow("Locked from a computer", subtitle = "Changes can only be made from a computer")
             TechnicalOnly {
                 Text(
                     "scripts/setup.sh unlock",
@@ -250,8 +224,8 @@ private fun Stats(state: AppState, onClick: () -> Unit) {
         Kicker("Ads & trackers blocked")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val tile = Modifier.weight(1f).clip(RoundedCornerShape(Nb.radius.lg)).clickable(onClick = onClick)
-            StatTile("%,d".format(state.adsBlockedToday), "Today", Tone.Coral, tile, icon = Icons.Rounded.Block)
-            StatTile("%,d".format(state.adsBlockedThisWeek), "This week", Tone.Neutral, tile, icon = Icons.Rounded.CalendarMonth)
+            StatTile("%,d".format(state.adsBlockedToday), "Today", Tone.Coral, tile)
+            StatTile("%,d".format(state.adsBlockedThisWeek), "This week", Tone.Neutral, tile)
         }
     }
 }
@@ -264,15 +238,12 @@ private fun RightNow(active: List<Schedule>, openSchedules: () -> Unit) {
             if (active.isEmpty()) {
                 ListRow(
                     "No schedules running", subtitle = "Choose when websites open and close",
-                    icon = Icons.Rounded.CalendarMonth, tone = Tone.Sun, onClick = openSchedules,
+                    onClick = openSchedules,
                 )
             } else {
                 active.forEachIndexed { i, schedule ->
                     if (i > 0) RowDivider()
-                    ListRow(
-                        scheduleLine(schedule), subtitle = schedule.name,
-                        icon = if (schedule.open) Icons.Rounded.LockOpen else Icons.Rounded.Block, tone = Tone.Sun,
-                    )
+                    ListRow(scheduleLine(schedule), subtitle = schedule.name)
                 }
                 RowDivider(inset = 0.dp)
                 ListRow("See all schedules", onClick = openSchedules)
@@ -300,12 +271,12 @@ private fun QuickActions(canLock: Boolean, onBlockSite: () -> Unit, onSchedule: 
     Column {
         Kicker("Quick actions")
         NbCard {
-            ListRow("Block a website", icon = Icons.Rounded.Block, tone = Tone.Lavender, onClick = onBlockSite)
+            ListRow("Block a website", onClick = onBlockSite)
             RowDivider()
-            ListRow("Add a schedule", icon = Icons.Rounded.MoreTime, tone = Tone.Sun, onClick = onSchedule)
+            ListRow("Add a schedule", onClick = onSchedule)
             if (canLock) {
                 RowDivider()
-                ListRow("Lock now", icon = Icons.Rounded.Lock, tone = Tone.Maroon, onClick = onLock)
+                ListRow("Lock now", onClick = onLock)
             }
         }
     }
@@ -321,13 +292,13 @@ private fun Details(state: AppState) {
     Column {
         Kicker("Details")
         NbCard {
-            ListRow("Domains on blocklists", icon = Icons.Rounded.Storage, tone = Tone.Neutral, value = "%,d".format(state.domains))
+            ListRow("Domains on blocklists", value = "%,d".format(state.domains))
             RowDivider()
-            ListRow("Lists updated", icon = Icons.Rounded.Update, tone = Tone.Neutral, value = updated)
+            ListRow("Lists updated", value = updated)
             RowDivider()
-            ListRow("DNS provider", subtitle = dns, icon = Icons.Rounded.Dns, tone = Tone.Neutral)
+            ListRow("DNS provider", subtitle = dns)
             RowDivider()
-            ListRow("Always-on VPN", icon = Icons.Rounded.VpnKey, tone = Tone.Neutral, value = if (state.protections.alwaysOn) "On" else "Off")
+            ListRow("Always-on VPN", value = if (state.protections.alwaysOn) "On" else "Off")
         }
     }
 }
@@ -351,7 +322,6 @@ private fun BlockSiteDialog(existing: List<String>, onDismiss: () -> Unit, onAdd
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.Block, null) },
         title = { Text("Block a website") },
         text = {
             OutlinedTextField(
@@ -371,7 +341,6 @@ private fun BlockSiteDialog(existing: List<String>, onDismiss: () -> Unit, onAdd
 private fun LockDialog(computer: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Rounded.Lock, null) },
         title = { Text("Lock now?") },
         text = { Text(if (computer) "After this, changes can only be made from a computer." else "After this, changes need your password.") },
         confirmButton = { PillButton("Lock", onConfirm, compact = true) },

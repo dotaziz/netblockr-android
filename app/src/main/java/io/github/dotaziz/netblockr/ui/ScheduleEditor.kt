@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,13 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -229,8 +221,8 @@ fun ScheduleEditor(
 
                 Section("What happens") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Segment("Allow", Icons.Rounded.LockOpen, open, Modifier.weight(1f)) { open = true }
-                        Segment("Block", Icons.Rounded.Block, !open, Modifier.weight(1f)) { open = false }
+                        Segment("Allow", open, Modifier.weight(1f)) { open = true }
+                        Segment("Block", !open, Modifier.weight(1f)) { open = false }
                     }
                 }
 
@@ -254,12 +246,12 @@ fun ScheduleEditor(
                         Box(Modifier.weight(1f)) {
                             NbTextField(
                                 website, { website = it; websiteError = null }, placeholder = "Add any website, e.g. youtube.com",
-                                error = websiteError, leading = Icons.Rounded.Language,
+                                error = websiteError,
                                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                                 onDone = ::addWebsite,
                             )
                         }
-                        PillButton("Add", ::addWebsite, style = ButtonStyle.Soft, icon = Icons.Rounded.Add, enabled = website.isNotBlank())
+                        PillButton("Add", ::addWebsite, style = ButtonStyle.Soft, enabled = website.isNotBlank())
                     }
                     if (domains.isNotEmpty()) {
                         PillFlow { domains.sorted().forEach { d -> WebsitePill(d) { domains = domains - d } } }
@@ -298,11 +290,7 @@ fun ScheduleEditor(
                     }
                 } else {
                     Panel(Tone.Neutral) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Info, null, tint = Nb.colors.inkMuted, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(missing, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkSoft)
-                        }
+                        Text(missing, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkSoft)
                     }
                 }
 
@@ -320,7 +308,7 @@ fun ScheduleEditor(
                 }
 
                 if (onDelete != null) {
-                    PillButton("Delete schedule", { confirmDelete = true }, Modifier.fillMaxWidth(), style = ButtonStyle.Danger, icon = Icons.Rounded.DeleteOutline)
+                    PillButton("Delete schedule", { confirmDelete = true }, Modifier.fillMaxWidth(), style = ButtonStyle.Danger)
                 }
             }
             Box(Modifier.fillMaxWidth().size(height = 1.dp, width = 0.dp).background(Nb.colors.border))
@@ -356,7 +344,7 @@ private fun Section(title: String, action: (@Composable () -> Unit)? = null, con
 
 /** One half of a two-choice pill switch. */
 @Composable
-private fun Segment(label: String, icon: ImageVector, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Segment(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = Nb.colors.tone(Tone.Maroon)
     Row(
         modifier.clip(CircleShape).background(if (selected) p.bg else Nb.colors.card)
@@ -366,8 +354,6 @@ private fun Segment(label: String, icon: ImageVector, selected: Boolean, modifie
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = if (selected) p.fg else Nb.colors.inkMuted, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
         Text(label, color = if (selected) p.fg else Nb.colors.inkSoft, style = MaterialTheme.typography.labelLarge)
     }
 }
@@ -408,7 +394,6 @@ private fun NbTextField(
     onChange: (String) -> Unit,
     placeholder: String,
     error: String? = null,
-    leading: ImageVector? = null,
     keyboard: KeyboardOptions = KeyboardOptions.Default,
     onDone: (() -> Unit)? = null,
 ) {
@@ -416,7 +401,6 @@ private fun NbTextField(
     OutlinedTextField(
         value = value, onValueChange = onChange, singleLine = true, modifier = Modifier.fillMaxWidth(),
         placeholder = { Text(placeholder, color = c.inkFaint) },
-        leadingIcon = leading?.let { { Icon(it, null, tint = c.inkMuted) } },
         isError = error != null, supportingText = error?.let { { Text(it) } },
         keyboardOptions = keyboard,
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() ?: defaultKeyboardAction(ImeAction.Done) }),

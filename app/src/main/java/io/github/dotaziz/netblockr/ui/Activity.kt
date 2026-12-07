@@ -18,28 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AdsClick
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material.icons.rounded.GppMaybe
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.RemoveCircleOutline
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -61,7 +45,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -143,19 +126,15 @@ fun ActivityScreen(state: AppState, actions: AppActions) {
         item(key = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ScreenHeader("Activity", "What NetBlockr blocked on this phone")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TintIcon(Icons.Rounded.Lock, Nb.colors.inkFaint, 14.dp)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Stays on this phone, never uploaded.", style = MaterialTheme.typography.bodySmall, color = Nb.colors.inkFaint)
-                }
+                Text("Stays on this phone, never uploaded.", style = MaterialTheme.typography.bodySmall, color = Nb.colors.inkFaint)
             }
         }
 
         if (nothingBlocked && (!technical || summary.items.isEmpty())) {
             item(key = "empty") {
                 EmptyState(
-                    Icons.Rounded.Shield, "Nothing blocked yet", Modifier.padding(top = 24.dp),
-                    text = "Blocked ads, trackers and sites show up here.", tone = Tone.Green,
+                    "Nothing blocked yet", Modifier.padding(top = 24.dp),
+                    text = "Blocked ads, trackers and sites show up here.",
                 )
             }
         } else {
@@ -175,7 +154,7 @@ fun ActivityScreen(state: AppState, actions: AppActions) {
             }
             if (shown.isEmpty()) {
                 item(key = "none") {
-                    EmptyState(Icons.Rounded.VerifiedUser, "Nothing here yet", tone = Tone.Neutral)
+                    EmptyState("Nothing here yet")
                 }
             }
             groups.forEach { (day, rows) ->
@@ -212,10 +191,6 @@ fun ActivityScreen(state: AppState, actions: AppActions) {
 
 @Composable
 private fun Gap(height: Dp = 20.dp) = Spacer(Modifier.height(height))
-
-@Composable
-private fun TintIcon(icon: ImageVector, tint: Color, size: Dp) =
-    androidx.compose.material3.Icon(icon, null, tint = tint, modifier = Modifier.size(size))
 
 @Composable
 private fun SummaryPanel(summary: Summary) {
@@ -280,8 +255,6 @@ private fun KindBreakdown(kinds: List<Pair<BlockKind, Int>>) {
                         .semantics(mergeDescendants = true) {},
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ToneIcon(kindIcon(kind), kind.tone)
-                    Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(kind.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
@@ -340,8 +313,6 @@ private fun LogRow(item: Item, technical: Boolean, first: Boolean, last: Boolean
         bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp,
     )
     val kind = item.kind
-    val tone = kind?.tone ?: Tone.Neutral
-    val icon = kind?.let(::kindIcon) ?: systemIcon(item.entry.type)
     val title = if (technical && item.isBlocked) item.domain else item.site
     val subtitle = when {
         !item.isBlocked -> item.entry.type
@@ -364,13 +335,11 @@ private fun LogRow(item: Item, technical: Boolean, first: Boolean, last: Boolean
             }
             .then(if (onClick != null) Modifier.clickable(onClickLabel = "Options", onClick = onClick) else Modifier),
     ) {
-        if (!first) RowDivider(inset = 62.dp)
+        if (!first) RowDivider()
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ToneIcon(icon, tone, 34.dp)
-            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     title, style = if (technical) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleSmall,
@@ -379,7 +348,8 @@ private fun LogRow(item: Item, technical: Boolean, first: Boolean, last: Boolean
                 )
                 subtitle?.let {
                     Text(
-                        it, style = MaterialTheme.typography.bodySmall, color = c.inkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (kind != null && !technical) c.tone(kind.tone).fg else c.inkMuted,
                         fontFamily = if (technical) FontFamily.Monospace else null,
                     )
                 }
@@ -413,26 +383,19 @@ private fun SiteSheet(item: Item, state: AppState, actions: AppActions, technica
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Nb.gutter).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ToneIcon(item.kind?.let(::kindIcon) ?: Icons.Rounded.Block, item.kind?.tone ?: Tone.Neutral, 48.dp)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(item.site, style = MaterialTheme.typography.titleLarge, color = Nb.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        if (technical) domain else item.kind?.label.orEmpty(), style = MaterialTheme.typography.bodySmall,
-                        color = Nb.colors.inkMuted, fontFamily = if (technical) FontFamily.Monospace else null,
-                    )
-                }
+            Column {
+                Text(item.site, style = MaterialTheme.typography.titleLarge, color = Nb.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (technical) domain else item.kind?.label.orEmpty(), style = MaterialTheme.typography.bodySmall,
+                    color = item.kind?.takeIf { !technical }?.let { Nb.colors.tone(it.tone).fg } ?: Nb.colors.inkMuted,
+                    fontFamily = if (technical) FontFamily.Monospace else null,
+                )
             }
 
             val message = done
             if (message != null) {
                 Panel(Tone.Green, padding = 16.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TintIcon(Icons.Rounded.CheckCircle, Nb.colors.tone(Tone.Green).fg, 20.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(message, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.ink)
-                    }
+                    Text(message, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.ink)
                 }
                 PillButton("Done", onDismiss, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary)
                 return@Column
@@ -442,41 +405,36 @@ private fun SiteSheet(item: Item, state: AppState, actions: AppActions, technica
                 PillButton("Unblock", {
                     actions.update(config.copy(blockedDomains = config.blockedDomains - ownEntries.toSet()))
                     done = "Unblocked ${ownEntries.joinToString()}."
-                }, Modifier.fillMaxWidth(), icon = Icons.Rounded.RemoveCircleOutline)
+                }, Modifier.fillMaxWidth())
             } else if (item.kind == BlockKind.Yours) {
-                Note(Icons.Rounded.CalendarMonth, "Blocked by a schedule. Change it in Schedules.")
+                Note("Blocked by a schedule. Change it in Schedules.")
             }
             if (canAllow) {
                 if (allowed) {
-                    Note(Icons.Rounded.CheckCircle, "Already allowed. It opens next time.")
+                    Note("Already allowed. It opens next time.", Nb.colors.tone(Tone.Green).fg)
                 } else {
                     PillButton("Always allow ${if (technical) domain else item.site}", {
                         actions.update(config.copy(whitelist = config.whitelist + domain))
                         done = "Allowed. It opens next time."
-                    }, Modifier.fillMaxWidth(), style = if (ownEntries.isEmpty()) ButtonStyle.Primary else ButtonStyle.Secondary,
-                        icon = Icons.Rounded.VerifiedUser)
+                    }, Modifier.fillMaxWidth(), style = if (ownEntries.isEmpty()) ButtonStyle.Primary else ButtonStyle.Secondary)
                 }
             } else if (ownEntries.isEmpty() && item.kind != BlockKind.Yours) {
-                Note(Icons.Rounded.Lock, "This one is always blocked.")
+                Note("This one is always blocked.")
             }
             TechnicalOnly {
                 PillButton("Copy domain", {
                     context.getSystemService(ClipboardManager::class.java)
                         ?.setPrimaryClip(ClipData.newPlainText("domain", domain))
                     done = "Copied $domain."
-                }, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary, icon = Icons.Rounded.ContentCopy)
+                }, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary)
             }
         }
     }
 }
 
 @Composable
-private fun Note(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-        TintIcon(icon, Nb.colors.inkMuted, 18.dp)
-        Spacer(Modifier.width(10.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkMuted)
-    }
+private fun Note(text: String, color: Color = Nb.colors.inkMuted) {
+    Text(text, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = color)
 }
 
 private fun summarize(activity: List<ActivityLog.Entry>): Summary {
@@ -502,20 +460,6 @@ private fun baseSite(domain: String): String {
     if (labels.size <= 2) return domain
     val keep = if (labels.last().length == 2 && labels[labels.size - 2] in SECOND_LEVEL) 3 else 2
     return labels.takeLast(keep).joinToString(".")
-}
-
-private fun kindIcon(kind: BlockKind) = when (kind) {
-    BlockKind.AdsTrackers -> Icons.Rounded.AdsClick
-    BlockKind.Social -> Icons.Rounded.Forum
-    BlockKind.Yours -> Icons.Rounded.Language
-    BlockKind.Bypass -> Icons.Rounded.GppMaybe
-    BlockKind.Always -> Icons.Rounded.Block
-}
-
-private fun systemIcon(type: String) = when (type) {
-    "list" -> Icons.Rounded.CloudDownload
-    "schedule" -> Icons.Rounded.CalendarMonth
-    else -> Icons.Rounded.Tune
 }
 
 private val DATE = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)

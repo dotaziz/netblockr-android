@@ -26,8 +26,10 @@ blocking, schedules and locks for families and focus, and a technical mode for p
    at most one strong anchor surface per screen. Other tones by meaning: Green = protected/allowed,
    Coral = ads & trackers/blocked, Blue = social, Sun = schedules/attention, Lavender = your own sites,
    Neutral = misc. No gradients.
-6. Icons: `Icons.Rounded.*` (material-icons-extended), single colour; in lists use `ToneIcon` via `ListRow(icon, tone)`.
-7. `PillButton` (shrinks on press), `ChoicePill`/`PillFlow` for multi-select, `FilterTabs` for tab filters,
+6. **No icons to communicate.** Meaning comes from words, type weight, colour and layout. Icons are allowed
+   only where they are the control itself: back, close, remove (×) and the row chevron. No icon tiles,
+   no icons in labels, buttons, stats, status, empty states or the tab bar. The logo is the only mark.
+7. `PillButton` (shrinks on press), `ChoicePill`/`PillFlow` for multi-select (selected = tinted fill and border), `FilterTabs` for tab filters,
    `SwitchRow` for toggles, `RowDivider` between rows in a card, `StatTile` for numbers, `EmptyState` for empties.
 8. Gentle motion: `FadeIn(index)` on sections, never on every item of long lists.
 9. Spacing: gutter 20 (`ScreenColumn` applies it), section gap 20-28, card padding 16-24, hit targets ≥ 44dp.
