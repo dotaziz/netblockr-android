@@ -31,8 +31,6 @@ Needs the Android SDK and JDK 17.
 
 Open the app and follow the short setup. You can also open it by dialing `*#*#6382#*#*`.
 
-There is no password reset. A forgotten password needs safe mode or a factory reset.
-
 ## Privacy
 
 NetBlockr doesn't collect anything. There's no account, no analytics, no ads and no tracking. What it blocks is logged only on your phone, and it never leaves it. The only thing NetBlockr downloads is the blocklists, from GitHub, once a week.
