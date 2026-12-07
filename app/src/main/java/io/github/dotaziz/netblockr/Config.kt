@@ -104,7 +104,10 @@ object Catalog {
     )
 }
 
-/** During [startMinute]..[endMinute] on [days], [sites] are opened ([open]) or blocked. Overnight windows work. */
+/**
+ * During [startMinute]..[endMinute] on [days], [sites] (catalog keys) and [domains] (any website) are opened ([open])
+ * or blocked. A website in an open schedule is blocked outside its windows. Overnight windows work. [paused] ones never run.
+ */
 data class Schedule(
     val name: String,
     val startMinute: Int,
@@ -112,8 +115,11 @@ data class Schedule(
     val days: Set<String>,
     val open: Boolean,
     val sites: Set<String>,
+    val domains: Set<String> = emptySet(),
+    val paused: Boolean = false,
 ) {
     fun activeAt(now: LocalDateTime): Boolean {
+        if (paused) return false
         val minute = now.hour * 60 + now.minute
         val today = Catalog.days[now.dayOfWeek.value - 1]
         val yesterday = Catalog.days[now.minusDays(1).dayOfWeek.value - 1]
@@ -123,7 +129,7 @@ data class Schedule(
 
     fun describe(): String {
         fun time(m: Int) = "%02d:%02d".format(m / 60, m % 60)
-        val siteNames = sites.mapNotNull { Catalog.site(it)?.label }.joinToString()
+        val siteNames = (sites.mapNotNull { Catalog.site(it)?.label } + domains.sorted()).joinToString()
         val dayNames = if (days.size == 7) "every day" else Catalog.days.filter { it in days }.joinToString { it.replaceFirstChar(Char::uppercase) }
         return "$name: ${if (open) "open" else "block"} $siteNames, $dayNames ${time(startMinute)}–${time(endMinute)}"
     }
@@ -131,6 +137,7 @@ data class Schedule(
     fun toJson() = JSONObject()
         .put("name", name).put("start", startMinute).put("end", endMinute)
         .put("days", JSONArray(days.toList())).put("open", open).put("sites", JSONArray(sites.toList()))
+        .put("domains", JSONArray(domains.toList())).put("paused", paused)
 
     companion object {
         fun fromJson(o: JSONObject) = Schedule(
@@ -140,6 +147,8 @@ data class Schedule(
             days = o.getJSONArray("days").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() },
             open = o.getBoolean("open"),
             sites = o.getJSONArray("sites").let { a -> (0 until a.length()).map { a.getString(it) }.toSet() },
+            domains = o.optJSONArray("domains")?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }.orEmpty(),
+            paused = o.optBoolean("paused", false),
         )
     }
 }
@@ -156,6 +165,8 @@ data class Config(
     val dnsProvider: String = "quad9",
     val customDns: List<String> = emptyList(),
     val schedules: List<Schedule> = emptyList(),
+    /** Extra websites the person blocks, with every subdomain. */
+    val blockedDomains: List<String> = emptyList(),
 ) {
     /** Social sites blocked right now: the setup, adjusted by active schedules (blocking wins over opening). */
     fun blockedSitesAt(now: LocalDateTime): Set<String> {
@@ -164,6 +175,19 @@ data class Config(
         val blocked = active.filter { !it.open }.flatMap { it.sites }.toSet()
         val always = Catalog.sites.filter { it.alwaysBlocked }.map { it.key }
         return (socialSites - opened) + blocked + always
+    }
+
+    /**
+     * Websites (beyond the lists) blocked right now: the person's own list, plus websites in open schedules
+     * outside their windows, plus active block schedules. Blocking wins over opening.
+     */
+    fun blockedDomainsAt(now: LocalDateTime): Set<String> {
+        val live = schedules.filter { !it.paused }
+        val active = live.filter { it.activeAt(now) }
+        val opened = active.filter { it.open }.flatMap { it.domains }.toSet()
+        val blocked = active.filter { !it.open }.flatMap { it.domains }.toSet()
+        val limited = live.filter { it.open }.flatMap { it.domains }.toSet()
+        return (blockedDomains.toSet() + limited - opened) + blocked
     }
 
     /** Applies a profile, keeping whatever this build forces on. */
@@ -198,6 +222,7 @@ object ConfigStore {
             dnsProvider = p.getString("dns_provider", "quad9")!!,
             customDns = p.getString("custom_dns", "")!!.split(',').map { it.trim() }.filter { it.isNotEmpty() },
             schedules = JSONArray(p.getString("schedules", "[]")).let { a -> (0 until a.length()).map { Schedule.fromJson(a.getJSONObject(it)) } },
+            blockedDomains = p.getString("blocked_domains", "")!!.lines().map { it.trim().lowercase() }.filter { it.isNotEmpty() },
         )
     }
 
@@ -214,6 +239,7 @@ object ConfigStore {
             .putString("dns_provider", config.dnsProvider)
             .putString("custom_dns", config.customDns.joinToString(","))
             .putString("schedules", JSONArray(config.schedules.map { it.toJson() }).toString())
+            .putString("blocked_domains", config.blockedDomains.joinToString("\n"))
             .commit()
     }
 
@@ -254,4 +280,26 @@ object Passwords {
 
     fun matches(password: String, salt: String, expected: String) =
         java.security.MessageDigest.isEqual(hash(password, salt).toByteArray(), expected.toByteArray())
+}
+
+/** Turns what someone types ("https://www.YouTube.com/watch?v=1") into a domain ("youtube.com"), or null if it isn't one. */
+fun normalizeDomain(input: String): String? {
+    val host = input.trim().lowercase()
+        .substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#').substringBefore(':')
+        .removePrefix("www.").trimEnd('.')
+    return host.takeIf { DOMAIN.matches(it) }
+}
+
+private val DOMAIN = Regex("""([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}""")
+
+/** App preferences that aren't part of the protected setup, so they never need the lock password. */
+object UiPrefs {
+    private fun prefs(context: Context) = context.getSharedPreferences("ui", Context.MODE_PRIVATE)
+
+    /** Technical mode: shows domains, DNS, lists and engine details. Off by default. */
+    fun technical(context: Context) = prefs(context).getBoolean("technical", false)
+
+    fun setTechnical(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("technical", on).apply()
+    }
 }

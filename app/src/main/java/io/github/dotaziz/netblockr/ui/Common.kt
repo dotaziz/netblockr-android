@@ -43,6 +43,17 @@ import io.github.dotaziz.netblockr.AdminReceiver
 import io.github.dotaziz.netblockr.BlockerService
 import io.github.dotaziz.netblockr.FilterVpnService
 import io.github.dotaziz.netblockr.R
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /** What NetBlockr needs from the system, checked fresh on every resume. */
 data class Protections(val vpn: Boolean, val filter: Boolean, val guard: Boolean, val admin: Boolean, val alwaysOn: Boolean) {
@@ -149,3 +160,29 @@ fun RequirementRow(title: String, description: String, done: Boolean, action: St
 }
 
 fun time(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)
+
+@Composable
+fun PasswordField(value: String, onChange: (String) -> Unit, label: String, error: String? = null) {
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        isError = error != null, supportingText = error?.let { { Text(it) } },
+        shape = MaterialTheme.shapes.medium,
+    )
+}
+
+/** Asks for the lock password. [onSubmit] returns false when it's wrong. */
+@Composable
+fun PasswordDialog(onDismiss: () -> Unit, onSubmit: (String) -> Boolean) {
+    var password by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+        title = { Text("Unlock NetBlockr") },
+        text = { PasswordField(password, { password = it; wrong = false }, "Password", if (wrong) "Wrong password" else null) },
+        confirmButton = { PillButton("Unlock", { wrong = !onSubmit(password) }, enabled = password.isNotEmpty(), compact = true) },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

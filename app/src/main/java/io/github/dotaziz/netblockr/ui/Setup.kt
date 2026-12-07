@@ -325,16 +325,6 @@ private fun LockStep(
 }
 
 @Composable
-fun PasswordField(value: String, onChange: (String) -> Unit, label: String, error: String? = null) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        isError = error != null, supportingText = error?.let { { Text(it) } },
-    )
-}
-
-@Composable
 private fun BlocklistStep(draft: Config, update: (Config) -> Unit) {
     StepHeader("Blocklists", "Choose what to block from the StevenBlack hosts lists. Social media is chosen site by site next.")
     SectionCard(null) {
@@ -491,7 +481,8 @@ private fun ReviewStep(config: Config, p: Protections) {
             else -> "Check everything. Once locked, changes need a computer."
         },
     )
-    if (!p.complete(config.locked)) {
+    // The filter only starts on save, so check the permission, not the running service.
+    if (!p.vpn || (config.locked && !(p.guard && p.admin))) {
         SectionCard(null) {
             Text("Some protections are still off. Go back to turn them on, or NetBlockr will be easy to switch off.", color = MaterialTheme.colorScheme.error)
         }

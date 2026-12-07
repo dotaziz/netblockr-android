@@ -16,17 +16,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import io.github.dotaziz.netblockr.ui.ActivityScreen
-import io.github.dotaziz.netblockr.ui.Dashboard
-import io.github.dotaziz.netblockr.ui.DashboardActions
-import io.github.dotaziz.netblockr.ui.DashboardData
+import io.github.dotaziz.netblockr.ui.AppActions
+import io.github.dotaziz.netblockr.ui.AppShell
+import io.github.dotaziz.netblockr.ui.AppState
 import io.github.dotaziz.netblockr.ui.NetBlockrTheme
+import io.github.dotaziz.netblockr.ui.Tab
 import io.github.dotaziz.netblockr.ui.Protections
 import io.github.dotaziz.netblockr.ui.SetupFlow
 
-class MainActivity : ComponentActivity(), DashboardActions {
+class MainActivity : ComponentActivity(), AppActions {
     // Bumped on resume and after system screens, so the UI re-reads protection state.
     private var refresh by mutableIntStateOf(0)
     private var editing by mutableStateOf(false)
@@ -42,25 +42,31 @@ class MainActivity : ComponentActivity(), DashboardActions {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            NetBlockrTheme {
+            @Suppress("UNUSED_EXPRESSION") refresh
+            val technical = UiPrefs.technical(this)
+            NetBlockrTheme(technical) {
                 Surface {
-                    @Suppress("UNUSED_EXPRESSION") refresh
-                    var showActivity by remember { mutableStateOf(false) }
+                    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
                     val config = ConfigStore.load(this)
                     val protections = Protections.check(this)
                     when {
-                        showActivity -> {
-                            BackHandler { showActivity = false }
-                            ActivityScreen(ActivityLog.recent(this, 500)) { showActivity = false }
+                        editing || !config.setupDone -> {
+                            if (config.setupDone) BackHandler { editing = false }
+                            SetupFlow(
+                                config, protections, ConfigStore.hasPassword(this), this,
+                                onCancel = if (config.setupDone) ({ editing = false }) else null,
+                            )
                         }
-                        editing || !config.setupDone -> SetupFlow(
-                            config, protections, ConfigStore.hasPassword(this), this,
-                            onCancel = if (config.setupDone) ({ editing = false }) else null,
-                        )
-                        else -> Dashboard(
-                            DashboardData(config, protections, Rules.current?.size ?: 0, Lists.lastUpdated(this), ActivityLog.recent(this, 500)),
-                            this,
-                        ) { showActivity = true }
+                        else -> {
+                            if (tab != Tab.Home) BackHandler { tab = Tab.Home }
+                            AppShell(
+                                AppState(
+                                    config, protections, ConfigStore.hasPassword(this), technical,
+                                    Rules.current?.size ?: 0, Lists.lastUpdated(this), ActivityLog.recent(this, 2000),
+                                ),
+                                this, tab,
+                            ) { tab = it }
+                        }
                     }
                 }
             }
@@ -110,8 +116,27 @@ class MainActivity : ComponentActivity(), DashboardActions {
         refresh++
     }
 
-    override fun editSetup() {
+    override fun runSetup() {
         if (!ConfigStore.load(this).locked) editing = true
+    }
+
+    override fun update(config: Config) {
+        if (ConfigStore.load(this).locked) return
+        ConfigStore.save(this, config)
+        ActivityLog.add(this, "setup", "Settings changed")
+        Lists.applyAsync(this)
+        FilterVpnService.sync(this)
+        refresh++
+    }
+
+    override fun setTechnical(on: Boolean) {
+        UiPrefs.setTechnical(this, on)
+        refresh++
+    }
+
+    override fun refreshLists() {
+        Lists.applyAsync(this, force = true)
+        Toast.makeText(this, "Updating blocklists", Toast.LENGTH_SHORT).show()
     }
 
     override fun lockNow() {

@@ -28,12 +28,18 @@ class Rules(
     @Volatile var blockedSites: Set<String> = emptySet()
         private set
 
+    /** The person's own websites blocked right now (own list and schedules), matched with subdomains. */
+    @Volatile var blockedDomains: Set<String> = emptySet()
+        private set
+
     @Volatile private var openExceptions: Pair<Set<String>, List<Regex>> = emptySet<String>() to emptyList()
 
     /** Applies the setup and schedules for [now]; returns whether the blocked sites changed. */
     fun applySchedule(config: Config, now: java.time.LocalDateTime): Boolean {
         val sites = config.blockedSitesAt(now)
-        if (sites == blockedSites) return false
+        val domains = config.blockedDomainsAt(now)
+        if (sites == blockedSites && domains == blockedDomains) return false
+        blockedDomains = domains
         val (globs, names) = Catalog.sites.filter { it.key !in sites }.flatMap { it.allowWhenOpen }.partition { '*' in it }
         openExceptions = names.toSet() to globs.map(::globRegex)
         blockedSites = sites
@@ -42,14 +48,15 @@ class Rules(
 
     fun verdict(name: String): Verdict {
         val names = withParents(name)
-        if (names.any { it in ENCRYPTED_DNS_HOSTS }) return Verdict.Block("encrypted DNS")
-        if (names.any { it in Catalog.alwaysBlockedDomains }) return Verdict.Block("always blocked")
+        if (names.any { it in ENCRYPTED_DNS_HOSTS }) return Verdict.Block(ENCRYPTED_DNS)
+        if (names.any { it in Catalog.alwaysBlockedDomains }) return Verdict.Block(ALWAYS)
         safeSearchTarget(name)?.let { return Verdict.Rewrite(it) }
+        if (names.any { it in blockedDomains }) return Verdict.Block(OWN_LIST)
         if (names.any { it in whitelist } || whitelistGlobs.any { it.matches(name) }) return Verdict.Pass
         val (openNames, openGlobs) = openExceptions
         if (names.any { it in openNames } || openGlobs.any { it.matches(name) }) return Verdict.Pass
         val h = hash(name)
-        if (blocked.binarySearch(h) >= 0) return Verdict.Block("StevenBlack list")
+        if (blocked.binarySearch(h) >= 0) return Verdict.Block(MAIN_LIST)
         for (site in blockedSites) {
             if ((siteLists[site] ?: continue).binarySearch(h) >= 0) return Verdict.Block(Catalog.site(site)?.label ?: site)
         }
@@ -59,6 +66,12 @@ class Rules(
     companion object {
         @Volatile var current: Rules? = null
             private set
+
+        /** Block reasons, as logged. Sites from the social list log their label instead. */
+        const val OWN_LIST = "your list"
+        const val MAIN_LIST = "StevenBlack list"
+        const val ENCRYPTED_DNS = "encrypted DNS"
+        const val ALWAYS = "always blocked"
 
         // Browsers' built-in encrypted DNS would skip this filter. Blocking these hosts
         // (and the canary Firefox checks) makes them fall back to system DNS.

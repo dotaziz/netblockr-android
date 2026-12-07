@@ -50,7 +50,7 @@ class ControlReceiver : BroadcastReceiver() {
             "filter_running=${FilterVpnService.running} blocked_domains=${Rules.current?.size ?: 0} " +
             "categories=${Catalog.listName(config.categories)} social=${config.socialSites.sorted().joinToString(",")} " +
             "blocked_now=${Rules.current?.blockedSites?.sorted()?.joinToString(",")} dns=${config.dnsProvider} " +
-            "whitelist=${config.whitelist.joinToString(",")} schedules=${config.schedules.size}"
+            "whitelist=${config.whitelist.joinToString(",")} own_blocked=${config.blockedDomains.joinToString(",")} schedules=${config.schedules.size}"
     }
 }
 
