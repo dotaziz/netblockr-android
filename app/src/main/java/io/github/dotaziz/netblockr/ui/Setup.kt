@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -99,6 +100,8 @@ interface SetupActions {
     fun openVpnSettings()
     /** Saves the setup; [password] replaces the lock password when not blank. */
     fun save(config: Config, password: String)
+    /** Technical mode: shows DNS, lists and raw details. */
+    fun setTechnical(on: Boolean)
 }
 
 private val IPV4 = Regex("""(\d{1,3}\.){3}\d{1,3}""")
@@ -175,7 +178,7 @@ fun SetupFlow(initial: Config, protections: Protections, hasPassword: Boolean, a
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 when (current) {
-                    Step.Welcome -> Welcome()
+                    Step.Welcome -> Welcome(actions)
                     Step.TurnOn -> TurnOnStep(protections, actions)
                     Step.Block -> BlockStep(draft) { draft = it }
                     Step.Dns -> DnsStep(draft, { draft = it }, customDnsText, { customDnsText = it }, dnsValid)
@@ -254,7 +257,7 @@ private fun TopBar(current: Int, total: Int, onCancel: (() -> Unit)?) {
 // Welcome (first run only)
 
 @Composable
-private fun Welcome() {
+private fun Welcome(actions: SetupActions) {
     val maroon = Nb.colors.tone(Tone.Maroon)
     FadeIn(0) {
         Box(Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(Nb.radius.xl)).background(maroon.bg)) {
@@ -279,6 +282,14 @@ private fun Welcome() {
             Benefit(Icons.Rounded.Campaign, Tone.Coral, "Ads & trackers", "Gone from apps and websites.")
             Benefit(Icons.Rounded.Public, Tone.Blue, "Websites and social media", "Block the ones you choose.")
             Benefit(Icons.Rounded.Schedule, Tone.Sun, "Schedules", "Decide when sites open and when they don't.")
+        }
+    }
+    FadeIn(3) {
+        NbCard {
+            SwitchRow(
+                "I'm technical", Nb.technical, actions::setTechnical,
+                subtitle = "Also set DNS and allowed sites", icon = Icons.Rounded.Code, tone = Tone.Neutral,
+            )
         }
     }
 }

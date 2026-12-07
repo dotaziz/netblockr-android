@@ -3,6 +3,7 @@
 <ul>
 <li>Blocked in every app and browser, along with malware sites.</li>
 <li>Turn on fake news, gambling and adult content blocking with a tap.</li>
+<li>Start from Ads &amp; trackers only, Light, Home, Focus or Kids.</li>
 <li>Safe search is forced on Google, Bing and DuckDuckGo.</li>
 <li>Browsers' built-in encrypted DNS is blocked, so the filter can't be skipped.</li>
 </ul>

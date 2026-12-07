@@ -250,8 +250,8 @@ private fun Stats(state: AppState, onClick: () -> Unit) {
         Kicker("Ads & trackers blocked")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val tile = Modifier.weight(1f).clip(RoundedCornerShape(Nb.radius.lg)).clickable(onClick = onClick)
-            StatTile("%,d".format(state.blockedToday), "Today", Tone.Coral, tile, icon = Icons.Rounded.Block)
-            StatTile("%,d".format(state.blockedThisWeek), "This week", Tone.Neutral, tile, icon = Icons.Rounded.CalendarMonth)
+            StatTile("%,d".format(state.adsBlockedToday), "Today", Tone.Coral, tile, icon = Icons.Rounded.Block)
+            StatTile("%,d".format(state.adsBlockedThisWeek), "This week", Tone.Neutral, tile, icon = Icons.Rounded.CalendarMonth)
         }
     }
 }

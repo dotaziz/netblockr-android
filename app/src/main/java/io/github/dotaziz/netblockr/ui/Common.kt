@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,7 +80,7 @@ fun PasswordDialog(onDismiss: () -> Unit, onSubmit: (String) -> Boolean) {
     var wrong by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Filled.Lock, contentDescription = null) },
+        icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
         title = { Text("Unlock NetBlockr") },
         text = { PasswordField(password, { password = it; wrong = false }, "Password", if (wrong) "Wrong password" else null) },
         confirmButton = { PillButton("Unlock", { wrong = !onSubmit(password) }, enabled = password.isNotEmpty(), compact = true) },

@@ -50,6 +50,9 @@ class AppState(
     val blocked get() = activity.filter { it.type == "blocked" }
     val blockedToday get() = blocked.count { it.day() == LocalDate.now() }
     val blockedThisWeek get() = blocked.count { it.day() >= LocalDate.now().minusDays(6) }
+    private val adsBlocked get() = blocked.filter { blockKind(it.reason) == BlockKind.AdsTrackers }
+    val adsBlockedToday get() = adsBlocked.count { it.day() == LocalDate.now() }
+    val adsBlockedThisWeek get() = adsBlocked.count { it.day() >= LocalDate.now().minusDays(6) }
     val activeSchedules: List<Schedule> get() = config.schedules.filter { it.activeAt(LocalDateTime.now()) }
 }
 
@@ -67,7 +70,6 @@ interface AppActions : SetupActions {
     fun lockNow()
     /** Unlocks a password-locked setup; false when the password is wrong. */
     fun unlock(password: String): Boolean
-    fun setTechnical(on: Boolean)
     /** Opens the guided setup again. Ignored while locked. */
     fun runSetup()
     /** Downloads fresh blocklists now. */

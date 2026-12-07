@@ -60,4 +60,12 @@ class ScheduleTest {
             schedules = listOf(schedule(0, 23 * 60 + 59, Catalog.days.toSet(), open = true, sites = always)))
         assertEquals(always, config.blockedSitesAt(monday(12)) intersect always)
     }
+
+    @Test
+    fun allDayWindowCoversTheWholeDay() {
+        val allDay = schedule(0, 24 * 60, setOf("mon"))
+        assertTrue(allDay.activeAt(monday(0)))
+        assertTrue(allDay.activeAt(monday(23, 59)))
+        assertFalse(allDay.activeAt(tuesday(0)))
+    }
 }

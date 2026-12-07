@@ -9,6 +9,7 @@ Block ads and trackers on every app, on your phone. No account, nothing leaves t
 - **Ads and trackers, everywhere.** Blocked in every app and browser, not just one. Malware sites too. Turn on fake news, gambling and adult content blocking with a tap.
 - **Websites and social media.** Block any website you like, or pick social media site by site: Facebook, Instagram, WhatsApp, Threads, X, Reddit, LinkedIn, TikTok, Snapchat, Pinterest, Tumblr, Twitch, Bluesky and dating sites.
 - **Schedules.** Decide when sites open and when they don't, like LinkedIn on weekdays 19:00 to 20:00, or YouTube closed on school nights. Pause a schedule without deleting it.
+- **Ready-made starting points.** Ads & trackers only, Light, Home, Focus and Kids fill in the setup for you.
 - **Locks for families and focus.** No lock, a password lock, or a computer lock that only a computer can undo. Optionally close web browsers while locked.
 - **Always allowed.** Keep a website reachable even if a list blocks it.
 - **Activity.** See what was blocked today and this week.

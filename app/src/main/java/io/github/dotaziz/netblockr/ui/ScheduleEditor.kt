@@ -152,18 +152,6 @@ internal fun previewLines(s: Schedule, normallyBlocked: Set<String>): List<Strin
 
 // ---- Editor ----
 
-/** Older entry point (guided setup): a blank new schedule. */
-@Composable
-fun ScheduleEditor(onDismiss: () -> Unit, onAdd: (Schedule) -> Unit) {
-    ScheduleEditor(
-        draft = Schedule("", 19 * 60, 20 * 60, WEEKDAYS, open = true, sites = emptySet()),
-        isNew = true,
-        normallyBlocked = Catalog.sites.map { it.key }.toSet(),
-        onDismiss = onDismiss,
-        onSave = onAdd,
-    )
-}
-
 /**
  * Full-screen schedule editor, prefilled from [draft]. [onDelete] shows a delete button (existing schedules).
  * [normallyBlocked]: social sites the setup blocks, used to explain what an Allow schedule changes.
