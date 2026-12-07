@@ -2,21 +2,18 @@
 
 # NetBlockr for Android
 
-A system-wide content blocker for Android that parents and non-technical people can set up in a few minutes, and that stays on. The Android companion to [NetBlockr](https://github.com/dotaziz/netblockr).
+Block ads and trackers on every app, on your phone. No account, nothing leaves the phone, and it's open source. The Android companion to [NetBlockr](https://github.com/dotaziz/netblockr).
 
 > **On a computer?** [NetBlockr for desktop](https://github.com/dotaziz/netblockr) blocks the same lists on Linux, macOS and Windows through the hosts file and DNS.
 
-- **StevenBlack lists, your choice.** Ads and malware are always blocked; add fake news, gambling and adult content from the [StevenBlack hosts](https://github.com/StevenBlack/hosts) lists.
-- **Social media, site by site.** Block any of Facebook, Instagram, WhatsApp, Threads, X, Reddit, LinkedIn, TikTok, Snapchat, Pinterest, Tumblr, Twitch, Bluesky and dating sites.
-- **Profiles.** Home, Focus, Kids, Work and Guest fill in the setup for you.
-- **Schedules.** Open or block sites at set times, like LinkedIn on weekdays 19:00–20:00.
-- **Whitelist and DNS provider.** Quad9, Cloudflare, Google, OpenDNS, CleanBrowsing, AdGuard, your network's DNS or your own.
-- **Activity log.** See what was blocked and when.
-- **Safe search** is forced on Google, Bing and DuckDuckGo, and browsers' built-in encrypted DNS (DoH) is blocked so the filter can't be skipped.
-- **Three lock modes**, chosen during setup:
-  - **No lock**: an on/off switch, and the setup can be edited any time.
-  - **Password lock**: changing or switching off needs your password, on the phone.
-  - **Computer lock**: only a computer over ADB can change, switch off or remove it, plus your password if you set one.
+- **Ads and trackers, everywhere.** Blocked in every app and browser, not just one. Malware sites too. Turn on fake news, gambling and adult content blocking with a tap.
+- **Websites and social media.** Block any website you like, or pick social media site by site: Facebook, Instagram, WhatsApp, Threads, X, Reddit, LinkedIn, TikTok, Snapchat, Pinterest, Tumblr, Twitch, Bluesky and dating sites.
+- **Schedules.** Decide when sites open and when they don't, like LinkedIn on weekdays 19:00 to 20:00, or YouTube closed on school nights. Pause a schedule without deleting it.
+- **Locks for families and focus.** No lock, a password lock, or a computer lock that only a computer can undo. Optionally close web browsers while locked.
+- **Always allowed.** Keep a website reachable even if a list blocks it.
+- **Activity.** See what was blocked today and this week.
+- **Safe search** is forced on Google, Bing and DuckDuckGo, and browsers' built-in encrypted DNS is blocked so the filter can't be skipped.
+- **Technical mode.** For people who want the details: DNS provider (Quad9, Cloudflare, Google, OpenDNS, CleanBrowsing, AdGuard, your network's or your own servers), blocklist names, counts and updates, patterns in the allowed list, raw blocked domains in the activity log, and the state of every protection.
 
 ## How it works
 
@@ -36,7 +33,19 @@ Building needs the Android SDK and a JDK 17 (Gradle finds it automatically).
 
 ## Set up
 
-Open NetBlockr and follow the steps: allow the filter, pick a profile, adjust lists, social media, schedules and DNS, then choose a lock mode. The lock step walks you through the guard (**Settings → Accessibility → NetBlockr**; if it's greyed out, **Settings → Apps → NetBlockr → ⋮ → Allow restricted settings**) and uninstall protection.
+Open NetBlockr and follow the short guided setup:
+
+1. **Welcome.**
+2. **Allow filtering.** Android asks once to let NetBlockr filter the phone.
+3. **Choose what to block.** Ads and trackers are always on; add categories, social media and your own websites.
+4. **Lock (optional).** Pick no lock, a password lock or a computer lock. Locking walks you through the guard that stops NetBlockr being switched off (**Settings → Accessibility → NetBlockr**; if it's greyed out, **Settings → Apps → NetBlockr → ⋮ → Allow restricted settings**) and the protection that stops it being uninstalled.
+
+After that the app has four tabs:
+
+- **Home**: whether you're protected, what was blocked, and quick actions.
+- **Schedules**: when social media and your own websites open and close. Schedules can be paused.
+- **Activity**: what was blocked and when.
+- **Settings**: what to block, your blocked websites, always allowed websites, lock and protection, and Technical mode.
 
 For the computer lock, `scripts/protect.sh` also sets always-on VPN and turns Private DNS off over ADB.
 

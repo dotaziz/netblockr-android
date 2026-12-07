@@ -1,24 +1,31 @@
-<p>NetBlockr is a system-wide content blocker that parents and non-technical people can set up in a few minutes, and that stays on.</p>
-<p><b>What it blocks</b></p>
+<p>Block ads and trackers on every app, on your phone. No account, nothing leaves the phone, and NetBlockr is open source.</p>
+<p><b>Ads and trackers, everywhere</b></p>
 <ul>
-<li>Ads and malware, plus fake news, gambling and adult content if you choose, using the StevenBlack hosts lists.</li>
-<li>Social media you choose, site by site: Facebook, Instagram, WhatsApp, Threads, X, Reddit, LinkedIn, TikTok, Snapchat and more.</li>
+<li>Blocked in every app and browser, along with malware sites.</li>
+<li>Turn on fake news, gambling and adult content blocking with a tap.</li>
 <li>Safe search is forced on Google, Bing and DuckDuckGo.</li>
 <li>Browsers' built-in encrypted DNS is blocked, so the filter can't be skipped.</li>
 </ul>
-<p><b>Easy to set up</b></p>
+<p><b>Websites and social media</b></p>
 <ul>
-<li>Profiles: Home, Focus, Kids, Work and Guest.</li>
-<li>Schedules to open or block sites at set times.</li>
-<li>A whitelist, and your choice of DNS provider, including family filters.</li>
-<li>An activity log of what was blocked.</li>
+<li>Block any website you like.</li>
+<li>Pick social media site by site: Facebook, Instagram, WhatsApp, Threads, X, Reddit, LinkedIn, TikTok, Snapchat and more.</li>
+<li>Keep a website always allowed, even if a list blocks it.</li>
 </ul>
-<p><b>Locks the way you want</b></p>
+<p><b>Schedules</b></p>
 <ul>
-<li>No lock: an on/off switch, edit any time.</li>
+<li>Decide when sites open and when they don't, like LinkedIn on weekdays 19:00 to 20:00.</li>
+<li>Pause a schedule without deleting it.</li>
+</ul>
+<p><b>Locks for families and focus</b></p>
+<ul>
+<li>No lock: an on/off switch, change anything any time.</li>
 <li>Password lock: changing or switching off needs your password.</li>
 <li>Computer lock: only a computer over ADB can change or remove it.</li>
+<li>Optionally close web browsers while locked.</li>
 </ul>
+<p><b>Technical mode</b></p>
+<p>For people who want the details: DNS provider and custom servers, blocklist names, counts and updates, patterns in the allowed list, raw blocked domains in the activity log, and the state of every protection.</p>
 <p><b>How it works</b></p>
 <p>NetBlockr runs a local VPN that only carries DNS lookups. Other traffic never passes through it, and the blocklists are downloaded weekly from GitHub. No accounts, no analytics.</p>
 <p>When locked, an accessibility service guards the settings screens that would turn NetBlockr off, and can close web browsers if you choose. It only reads screen text inside Settings and the package installer, and never stores it.</p>
