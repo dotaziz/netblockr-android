@@ -17,7 +17,9 @@ On a computer? Use [NetBlockr for desktop](https://github.com/dotaziz/netblockr)
 
 ## Install
 
-From F-Droid (coming soon), or build it with a phone connected over ADB:
+**[Download the latest APK](https://github.com/dotaziz/netblockr-android/releases/latest)**, open it on your phone and allow the install. F-Droid is coming soon.
+
+Or build it with a phone connected over ADB:
 
 ```sh
 scripts/install.sh
@@ -31,9 +33,19 @@ Open the app and follow the short setup. You can also open it by dialing `*#*#63
 
 There is no password reset. A forgotten password needs safe mode or a factory reset.
 
+## Privacy
+
+NetBlockr doesn't collect anything. There's no account, no analytics, no ads and no tracking. What it blocks is logged only on your phone, and it never leaves it. The only thing NetBlockr downloads is the blocklists, from GitHub, once a week.
+
 ## How it works
 
-A local VPN carries only DNS lookups. Blocked names resolve to `0.0.0.0`; everything else goes to your DNS provider (Quad9 by default). Lists come from GitHub and refresh weekly. When locked, an accessibility service guards the Settings screens that would switch NetBlockr off, and device admin stops it being uninstalled.
+NetBlockr runs a local VPN on the phone that only carries DNS lookups, the step where an app asks for a website's address. Your actual traffic doesn't pass through it and goes straight to the network. Traffic to known encrypted-DNS servers is routed into the VPN and dropped, so apps and browsers can't skip the filter.
+
+Each lookup is checked against the blocklists, your own blocked websites and your schedules. Blocked names get `0.0.0.0`, so the ad, tracker or site never loads. Everything else goes to your DNS provider, Quad9 unless you pick another. Safe search is forced on Google, Bing and DuckDuckGo.
+
+The lists are [StevenBlack's hosts](https://github.com/StevenBlack/hosts), downloaded on first start and refreshed weekly.
+
+When the setup is locked, an accessibility service guards the Settings screens that would turn NetBlockr off (uninstall, deactivate, force stop, VPN disconnect, Private DNS), and can close web browsers if you choose. It reads screen text only inside Settings and the package installer, and never stores it. Device admin stops it being uninstalled from the phone.
 
 ## Computer lock
 
