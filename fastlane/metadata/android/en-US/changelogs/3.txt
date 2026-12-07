@@ -1,0 +1,8 @@
+A redesigned NetBlockr: block ads and trackers in every app, set up in about a minute.
+
+- New Home, Schedules, Activity and Settings tabs
+- Block any website, not just social media
+- Schedules for any website, with presets and pausing
+- Weekly activity with a breakdown of what was blocked
+- Technical mode for DNS, blocklists and raw logs
+- Simpler setup with clear lock options

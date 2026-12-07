@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.dotaziz.netblockr"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
         // Social sites (keys from Catalog.sites) that can never be unblocked in this build.
         // Set netblockr.alwaysBlocked=twitter,reddit in local.properties for a personal build.
         val alwaysBlocked = localProperties.getProperty("netblockr.alwaysBlocked", "")
