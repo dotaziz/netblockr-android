@@ -1,17 +1,16 @@
 package io.github.dotaziz.netblockr.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,7 +77,12 @@ interface AppActions : SetupActions {
     fun refreshLists()
 }
 
-enum class Tab(val label: String) { Home("Home"), Schedules("Schedules"), Activity("Activity"), Settings("Settings") }
+enum class Tab(val label: String, val icon: ImageVector) {
+    Home("Home", Icons.Rounded.Shield),
+    Schedules("Schedules", Icons.Rounded.CalendarMonth),
+    Activity("Activity", Icons.Rounded.Insights),
+    Settings("Settings", Icons.Rounded.Tune),
+}
 
 @Composable
 fun AppShell(state: AppState, actions: AppActions, tab: Tab, onTab: (Tab) -> Unit) {
@@ -96,27 +100,24 @@ fun AppShell(state: AppState, actions: AppActions, tab: Tab, onTab: (Tab) -> Uni
     }
 }
 
-/** Text-only tab bar: the active tab is a maroon-tinted pill. */
+/** Bottom navigation: icon and label per tab, the active one on a maroon-tinted indicator. */
 @Composable
 private fun TabBar(tab: Tab, onTab: (Tab) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(Nb.colors.canvas).navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    NavigationBar(containerColor = Nb.colors.canvas, tonalElevation = 0.dp) {
         Tab.entries.forEach { t ->
-            val selected = t == tab
-            val p = Nb.colors.tone(Tone.Maroon)
-            Box(
-                Modifier.weight(1f).clip(CircleShape).background(if (selected) p.bg else Nb.colors.canvas)
-                    .selectable(selected, role = Role.Tab) { onTab(t) }.heightIn(min = 44.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    t.label, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                    color = if (selected) p.fg else Nb.colors.inkMuted,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                )
-            }
+            NavigationBarItem(
+                selected = t == tab,
+                onClick = { onTab(t) },
+                icon = { Icon(t.icon, contentDescription = null) },
+                label = { Text(t.label, fontWeight = if (t == tab) FontWeight.SemiBold else FontWeight.Medium) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Nb.colors.tone(Tone.Maroon).fg,
+                    selectedTextColor = Nb.colors.ink,
+                    indicatorColor = Nb.colors.tone(Tone.Maroon).bg,
+                    unselectedIconColor = Nb.colors.inkMuted,
+                    unselectedTextColor = Nb.colors.inkMuted,
+                ),
+            )
         }
     }
 }

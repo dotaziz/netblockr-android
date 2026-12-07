@@ -1,5 +1,7 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.Icons
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
@@ -426,7 +428,7 @@ private fun SiteSheet(item: Item, state: AppState, actions: AppActions, technica
                     context.getSystemService(ClipboardManager::class.java)
                         ?.setPrimaryClip(ClipData.newPlainText("domain", domain))
                     done = "Copied $domain."
-                }, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary)
+                }, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary, icon = Icons.Rounded.ContentCopy)
             }
         }
     }

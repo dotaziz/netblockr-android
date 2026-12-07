@@ -1,5 +1,7 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,7 +82,7 @@ fun SchedulesScreen(state: AppState, actions: AppActions) {
         "Schedules",
         subtitle = "Choose when sites open and when they're blocked",
         trailing = if (!locked && schedules.isNotEmpty()) {
-            { PillButton("Add", ::newSchedule, compact = true) }
+            { PillButton("Add", ::newSchedule, compact = true, icon = Icons.Rounded.Add) }
         } else null,
     ) {
         if (locked) LockedNote(config.lockMode, state.hasPassword) { unlocking = true }
@@ -118,7 +120,7 @@ fun SchedulesScreen(state: AppState, actions: AppActions) {
                 }
             }
             if (schedules.isEmpty()) {
-                PillButton("Make your own", ::newSchedule, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary)
+                PillButton("Make your own", ::newSchedule, Modifier.fillMaxWidth(), style = ButtonStyle.Secondary, icon = Icons.Rounded.Add)
             }
         }
     }

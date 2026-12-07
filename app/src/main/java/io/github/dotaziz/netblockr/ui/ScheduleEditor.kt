@@ -1,5 +1,6 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.material.icons.rounded.Add
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -251,7 +252,7 @@ fun ScheduleEditor(
                                 onDone = ::addWebsite,
                             )
                         }
-                        PillButton("Add", ::addWebsite, style = ButtonStyle.Soft, enabled = website.isNotBlank())
+                        PillButton("Add", ::addWebsite, style = ButtonStyle.Soft, icon = Icons.Rounded.Add, enabled = website.isNotBlank())
                     }
                     if (domains.isNotEmpty()) {
                         PillFlow { domains.sorted().forEach { d -> WebsitePill(d) { domains = domains - d } } }

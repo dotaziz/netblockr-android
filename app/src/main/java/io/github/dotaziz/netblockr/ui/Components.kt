@@ -1,5 +1,6 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -139,6 +140,8 @@ fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: ButtonStyle = ButtonStyle.Primary,
+    /** Only for standard glyphs (add, copy). Most buttons are text only. */
+    icon: ImageVector? = null,
     enabled: Boolean = true,
     compact: Boolean = false,
 ) {
@@ -162,6 +165,10 @@ fun PillButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
         Text(text, color = fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }

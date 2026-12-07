@@ -26,9 +26,10 @@ blocking, schedules and locks for families and focus, and a technical mode for p
    at most one strong anchor surface per screen. Other tones by meaning: Green = protected/allowed,
    Coral = ads & trackers/blocked, Blue = social, Sun = schedules/attention, Lavender = your own sites,
    Neutral = misc. No gradients.
-6. **No icons to communicate.** Meaning comes from words, type weight, colour and layout. Icons are allowed
-   only where they are the control itself: back, close, remove (×) and the row chevron. No icon tiles,
-   no icons in labels, buttons, stats, status, empty states or the tab bar. The logo is the only mark.
+6. **Icons only where they're necessary or standard.** Bottom navigation (icon + label), back, close,
+   remove (×), row chevron, add (+) on add actions, copy, external links, and a warning glyph on real
+   alerts. Don't decorate: no icon tiles beside rows, no icons on every label, stat or status. Meaning
+   comes first from words, type weight, colour and layout.
 7. `PillButton` (shrinks on press), `ChoicePill`/`PillFlow` for multi-select (selected = tinted fill and border), `FilterTabs` for tab filters,
    `SwitchRow` for toggles, `RowDivider` between rows in a card, `StatTile` for numbers, `EmptyState` for empties.
 8. Gentle motion: `FadeIn(index)` on sections, never on every item of long lists.

@@ -1,5 +1,7 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -501,9 +503,14 @@ private fun GeneralSection(state: AppState, actions: AppActions) {
             }
             ListRow("Version", value = BuildConfig.VERSION_NAME)
             RowDivider()
-            ListRow("Source code", subtitle = "Open source on GitHub", onClick = { open(SOURCE_URL) })
+            ListRow("Source code", subtitle = "Open source on GitHub", onClick = { open(SOURCE_URL) }) { ExternalLink() }
             RowDivider()
-            ListRow("Desktop version", subtitle = "For Linux, macOS and Windows", onClick = { open(DESKTOP_URL) })
+            ListRow("Desktop version", subtitle = "For Linux, macOS and Windows", onClick = { open(DESKTOP_URL) }) { ExternalLink() }
         }
     }
+}
+
+@Composable
+private fun ExternalLink() {
+    Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Opens in browser", tint = Nb.colors.inkFaint, modifier = Modifier.size(18.dp))
 }

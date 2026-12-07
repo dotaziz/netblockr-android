@@ -1,5 +1,6 @@
 package io.github.dotaziz.netblockr.ui
 
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -560,7 +561,11 @@ private fun DoneStep(config: Config, p: Protections) {
             if (config.locked && !p.admin) add("stop it being uninstalled")
         }
         Panel(Tone.Sun) {
-            Text("A few steps aren't done", style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.WarningAmber, null, tint = Nb.colors.tone(Tone.Sun).fg, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("A few steps aren't done", style = MaterialTheme.typography.titleSmall, color = Nb.colors.ink)
+            }
             Text(
                 "Go back to ${missing.joinToString(", ")}. Without this, NetBlockr is easy to switch off.",
                 style = MaterialTheme.typography.bodyMedium, color = Nb.colors.inkSoft,
